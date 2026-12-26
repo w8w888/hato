@@ -404,7 +404,7 @@ namespace Hato
     {
         public const string Contents = "Hato ID, version 1\n\n"
             + "This is a private ID for SSTP Bottle. It works like a password, so don't share it.\n"
-            + "To use it, choose Import ID in Hato's File menu.\n\nID: {0}\n";
+            + "To use it, choose Import ID in Hato's menu.\n\nID: {0}\n";
 
         public static void Write(string path, string id) { File.WriteAllText(path, string.Format(Contents, id), Encoding.ASCII); }
 

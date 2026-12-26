@@ -1,4 +1,4 @@
-# Builds and tests both versions. A tag such as v1.1 also publishes them together as one release.
+# Builds and tests every version. A tag such as v1.1 also publishes them together as one release.
 # The tests use a pretend Bottle on the same machine, and nothing here connects to the real one.
 name: Build
 on:
@@ -62,9 +62,42 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: windows, path: "Hato-*-windows.zip\nwindows/build/pictures" }
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: linux/build.sh "$PWD/packages"
+      - name: Install the package
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ./packages/Hato-*-linux.deb xvfb xauth desktop-file-utils fonts-noto-cjk
+          desktop-file-validate /usr/share/applications/io.github.w8w888.hato.desktop
+      - name: Test
+        run: |
+          mkdir pictures
+          python=/usr/bin/python3
+          $python tests/test_hato_receiver.py > receiver.txt 2>&1 & a=$!
+          $python tests/test_hato_core.py > core.txt 2>&1 & b=$!
+          xvfb-run -a $python -B tests/check_linux.py "$PWD/pictures" > window.txt 2>&1 & c=$!
+          bad=0; wait $a || bad=1; wait $b || bad=1; wait $c || bad=1
+          cat receiver.txt core.txt window.txt
+          grep -hE '^(FAIL|ERROR|AssertionError|Traceback)|Error:' receiver.txt core.txt window.txt | head -8 | sed 's/^/::error::/' || true
+          echo "::notice::$(grep -hE '^Ran ' receiver.txt core.txt | tr '\n' ' ') window: $(grep -c '^ok' window.txt) ok, $(grep -c '^FAIL' window.txt || true) failed"
+          exit $bad
+      - name: Open the real app
+        # Without an ID, so it has nothing to connect with
+        run: |
+          xvfb-run -a dbus-run-session bash -c 'hato > app.txt 2>&1 & p=$!; sleep 8; hato && echo "a second one only wakes the first"; kill $p; wait $p' || { cat app.txt; exit 1; }
+          cat app.txt; test -f ~/.local/share/hato/log.sqlite3; test ! -e ~/.local/share/hato/luid
+          (! grep -E 'Traceback|CRITICAL' app.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: "packages\npictures" }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [mac, windows]
+    needs: [mac, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,9 +105,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: built }
-      - name: Publish both in one release
+      - name: Publish them in one release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hato $(cat VERSION)" --notes-file "notes/$(cat VERSION).md" built/mac/Hato-*-mac.zip built/windows/Hato-*-windows.zip
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hato $(cat VERSION)" --notes-file "notes/$(cat VERSION).md" built/mac/Hato-*-mac.zip built/windows/Hato-*-windows.zip built/linux/packages/Hato-*-linux.deb built/linux/packages/Hato-*-linux.tar.gz

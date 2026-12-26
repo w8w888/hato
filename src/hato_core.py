@@ -24,21 +24,22 @@ from hato_receiver import BottleError, Disconnected, Quiet, clean, first
 
 HERE = Path(__file__).resolve().parent
 VERSION = next(p for p in (HERE / "VERSION", HERE.parent / "VERSION") if p.exists()).read_text().strip()    # in the app; in the repository
-AGENT = "Hato for Mac ver %s (unofficial; macOS)" % VERSION
+AGENT = "Hato for %s ver %s (unofficial; %s)" % ("Mac" if b.MAC else "Linux", VERSION, b.SYSTEM)
 MAX_BYTES = 5000            # our own cap; a few archived messages reach 8000, but 99% are under 750
 LONG_BYTES = 750
 SAME_AGAIN = 5 * 60         # an identical message is refused for this long
 PAGE = 100
 MAX_ROWS = 100              # more speech bubbles than this are shown as one long one
 MAX_NAME = 200
+ASLEEP = "%s was asleep" % ("the Mac" if b.MAC else "the computer")
 DEFAULTS = {
     "channels": [],         # rejoined at the next start
     "autoconnect": True,
     "play": "all",          # which messages the ghost performs: all, own (written for it), none
-    "awake": True,          # the window keeps the Mac awake while connected
+    "awake": True,          # the window keeps the computer awake while connected
     "watch": [],            # words that flag a message
     "sound": True,
-    "notify": True,         # the window shows a macOS notification for flagged messages
+    "notify": True,         # the window shows a notification for flagged messages
     "persist": True,        # keep the log on disk; if not, new messages are forgotten on quitting
     "draft": None,
 }
@@ -46,7 +47,7 @@ DEFAULTS = {
 
 # ------------------------------------------------------------------ writing scripts
 
-# Characters a Mac types that Windows Shift_JIS spells differently.
+# Characters a Mac or Linux types that Windows Shift_JIS spells differently.
 _SAME = str.maketrans({"\u301c": "\uff5e", "\u2212": "\uff0d", "\u2014": "\u2015", "\u2016": "\u2225",
                        "\u00a5": "\uffe5", "\u00a2": "\uffe0", "\u00a3": "\uffe1", "\u00ac": "\uffe2",
                        "\u2022": "\u30fb", "\u2013": "-", "\u00a0": " ", "\u201f": "\u201d"})
@@ -384,6 +385,11 @@ _PICTURES = ("png", "apng", "gif", "webp", "bmp", "jpg", "jpeg")
 
 def ask_ghost(addr, command):
     """The first line of the ghost program's answer, or None."""
+    return ask_ghost_fully(addr, command)[1]
+
+
+def ask_ghost_fully(addr, command):
+    """The number and first line of the ghost program's answer: 0 if there was none, and None if it isn't 200."""
     try:
         with socket.create_connection(addr, 3) as s:
             s.settimeout(5)
@@ -400,15 +406,20 @@ def ask_ghost(addr, command):
                 if data.count(b"\r\n\r\n") and data.rstrip().count(b"\r\n") >= 2:
                     break
     except OSError:
-        return None
+        return 0, None
     head, _, body = data.decode("utf-8", "replace").partition("\r\n\r\n")
-    if not re.match(r"SSTP/\d\.\d 200", head):
-        return None
-    return clean(body.strip().split("\r\n")[0]).strip() or None
+    m = re.match(r"SSTP/\d\.\d (\d{3})", head)
+    code = int(m[1]) if m else 0
+    return code, (clean(body.strip().split("\r\n")[0]).strip() or None) if code == 200 else None
 
 
 def ghost_on_screen(addr):
     """The main character's name, or None if it can't be found out."""
+    # GetName comes second because it crashes SSP 2.6.57 while that's opening. SSP answers the
+    # first question safely, with 204 until a ghost is on screen. Other programs may refuse it.
+    code, name = ask_ghost_fully(addr, "GetProperty[currentghost.sakuraname]")
+    if name or 0 < code < 400:
+        return name
     return (ask_ghost(addr, "GetName") or "").split(",")[0].strip() or None
 
 
@@ -421,6 +432,18 @@ def _numbers(text):
             a, z = sorted((int(m[2]), int(m[3] or m[2])))
             (no if m[1] else yes).update(range(a, min(z, a + 9999) + 1))
     return yes - no
+
+
+def _find(folder, path):
+    """Whether a file is there. Ghosts are made for Windows, where capitals in a file name don't matter."""
+    if (folder / path).is_file():
+        return True
+    for part in Path(path).parts:
+        try:
+            folder = folder / next(n for n in ([part] if part == ".." else os.listdir(folder)) if n.casefold() == part.casefold())
+        except (OSError, StopIteration):
+            return False
+    return folder.is_file()
 
 
 def poses_in(folder):
@@ -465,8 +488,8 @@ def poses_in(folder):
             elif block:
                 m = re.match(r"element\d+,[^,]*,([^,]+)", line)
                 if m:
-                    path = folder / m[1].strip().replace("\\", "/")
-                    there = any(p.is_file() for p in ([path] if path.suffix else [path.with_suffix("." + x) for x in _PICTURES]))
+                    path = m[1].strip().replace("\\", "/")
+                    there = any(_find(folder, p) for p in ([path] if Path(path).suffix else [path + "." + x for x in _PICTURES]))
                     for n in block:
                         parts[n] = parts.get(n, True) and there
                 elif re.match(r"(?:animation)?\d+\.?(?:pattern|interval)", line):
@@ -647,9 +670,9 @@ class Link(b.Receiver):
                 except Quiet:
                     if time.monotonic() - reader.heard > b.IDLE_LIMIT:
                         raise
-                if self.woke:           # the Mac was asleep, so this connection is probably dead
+                if self.woke:           # the computer was asleep, so this connection is probably dead
                     self.woke = False
-                    raise Disconnected("the Mac was asleep")
+                    raise Disconnected(ASLEEP)
                 try:
                     names = self.todo.get_nowait()
                     while not self.todo.empty():        # only the latest choice matters
@@ -684,7 +707,7 @@ class Link(b.Receiver):
                     if failures >= len(b.RETRY_WAITS):
                         self.gave_up = True
                         raise BottleError("Bottle still can't be reached, so Hato stopped trying.")
-                    wait = 5 if why == "the Mac was asleep" else b.RETRY_WAITS[failures] + random.uniform(0, 15)
+                    wait = 5 if why == ASLEEP else b.RETRY_WAITS[failures] + random.uniform(0, 15)
                     failures += 1
                     self.app.event("Disconnected: %s." % why)
                     self.app.state("waiting", why, retry_at=time.time() + wait)
@@ -858,7 +881,7 @@ class App:
     def do_export_id(self, path):
         luid = self.store.load()
         if not luid:
-            raise BottleError("There's no ID on this Mac yet.")
+            raise BottleError("There's no ID on %s yet." % b.HERE)
         if Path(path).resolve().parent == self.folder.resolve():
             raise BottleError("That's the folder Hato keeps its own files in. Please save the ID somewhere else.")
         try:
@@ -875,7 +898,7 @@ class App:
         except BottleError:
             old = ""                        # damaged, so an imported one can take its place
         if new == old:
-            return self.toast("This Mac already has that ID.")
+            return self.toast("%s already has that ID." % b.HERE.capitalize().replace("mac", "Mac"))
         if old is not None and not replace:
             return self.emit("replace_id", path=path)
         if self.thread and self.thread.is_alive():

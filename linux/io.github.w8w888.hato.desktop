@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hato
+Comment=Receive and send messages on SSTP Bottle
+Exec=hato
+Icon=io.github.w8w888.hato
+Terminal=false
+Categories=Network;InstantMessaging;GTK;
+Keywords=ukagaka;SSTP;Bottle;ghost;伺か;
+StartupNotify=true
+StartupWMClass=io.github.w8w888.hato

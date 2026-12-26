@@ -119,12 +119,15 @@ class Window(io.StringIO):
 class Ghost:
     """A pretend Utatane."""
     def __init__(self, name="Sakura"):
-        self.name, self.heard, self.shell = name, [], None
+        self.name, self.heard, self.shell, self.asked, self.property = name, [], None, 0, b"404 Not Found"
         self.addr = ("127.0.0.1", serve(self.on))
 
     def on(self, conn):
         t = conn.recv(8192)
-        if b"Command: GetName" in t:
+        if b"Command: GetProperty[currentghost.sakuraname]" in t:
+            conn.sendall(b"SSTP/1.4 %s\r\n\r\n%s" % (self.property, (self.name + "\r\n\r\n").encode() if self.property == b"200 OK" else b""))
+        elif b"Command: GetName" in t:
+            self.asked += 1
             conn.sendall(("SSTP/1.4 200 OK\r\nCharset: UTF-8\r\n\r\n%s,x\r\n\r\n" % self.name).encode())
         elif b"Command: GetProperty[currentghost.shelllist.current.path]" in t:
             conn.sendall(("SSTP/1.4 200 OK\r\nCharset: UTF-8\r\n\r\n%s\r\n\r\n" % self.shell).encode()
@@ -380,6 +383,12 @@ class Receiving(Base):
             (folder / f).touch()
         (folder / "surfaces.txt").write_bytes(text.encode("cp932"))
         return folder
+
+    def test_asking_for_its_name_is_safe_while_it_opens(self):
+        for answer, name, asked in ((b"200 OK", "なる", 0), (b"204 No Content", None, 0), (b"404 Not Found", "なる", 1)):
+            ghost = Ghost("なる")
+            ghost.property = answer
+            self.assertEqual((c.ghost_on_screen(ghost.addr), ghost.asked), (name, asked), answer)
 
     def test_poses_in_a_shell(self):
         folder = self.shell("""descript
@@ -667,7 +676,7 @@ class Saved(Base):
         self.assertIn("couldn't be read", self.win.events[-1]["text"])
         self.assertIsNone(a.store.load())
         a.command({"do": "export_id", "path": str(file)})
-        self.assertIn("no ID on this Mac", self.win.events[-1]["text"])
+        self.assertIn("no ID on this", self.win.events[-1]["text"])
         file.write_text(LUID + "\n")                    # a plain copy of the file Hato keeps
         a.command({"do": "import_id", "path": str(file)})
         self.assertEqual(a.store.load(), LUID)

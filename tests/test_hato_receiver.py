@@ -253,6 +253,12 @@ class Ids(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.store = b.IdStore(pathlib.Path(t.name) / "data")
 
+    def test_where_linux_keeps_data(self):
+        with mock.patch.object(b, "MAC", False), mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/x/data"}):
+            self.assertEqual(b.data_folder(), pathlib.Path("/x/data/hato"))
+            os.environ["XDG_DATA_HOME"] = "relative"        # the standard says to ignore these
+            self.assertEqual(b.data_folder(), pathlib.Path.home() / ".local/share/hato")
+
     def test_the_old_data_folder_is_moved(self):
         base = self.store.folder.parent
         new, old = base / "Hato", base / "Bottle Receiver"

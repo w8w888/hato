@@ -3,8 +3,8 @@
 
 Follows http://bottle.mikage.to/doc/inside/slpp.html (SLPP 2.0).
 It shows incoming messages and passes them to SSP on this computer.
-It has no code for posting, voting or downloading logs. The Mac app builds on
-this file and adds the first two in hato_core.py.
+It has no code for posting, voting or downloading logs. The Mac and Linux apps
+build on this file and add the first two in hato_core.py.
 Needs only Python 3.9 or later.
 """
 import argparse
@@ -23,13 +23,14 @@ import time
 from collections import deque
 from pathlib import Path
 
-AGENT = "Hato for Terminal ver 0.1 (receive-only; macOS)"
+MAC = sys.platform == "darwin"
+SYSTEM, HERE = ("macOS", "this Mac") if MAC else ("Linux", "this computer")
+AGENT = "Hato for Terminal ver 0.1 (receive-only; %s)" % SYSTEM
 BOTTLE_HOST = "bottle.mikage.to"
 SLPP_PORT = 9871
 CGI_PORT = 80
 CGI_PATH = "/bottle2.cgi"
 SSP_ADDR = ("127.0.0.1", 9801)
-APP_SUPPORT = Path.home() / "Library" / "Application Support"
 
 ENC = "cp932"               # Windows Shift_JIS, as Bottle uses
 IDLE_LIMIT = 3 * 60         # the server sends at least a blank line about once a minute
@@ -308,8 +309,12 @@ def in_maintenance(now=None):
     return now.day == 4 and now.hour == 4
 
 
-def data_folder(base=APP_SUPPORT):
-    """Where the ID, log and settings are kept. Before version 1.1 the folder was called Bottle Receiver, so that's moved."""
+def data_folder(base=None):
+    """Where the ID, log and settings are kept. On a Mac before version 1.1 the folder was called Bottle Receiver, so that's moved."""
+    if not base and not MAC:
+        home = os.environ.get("XDG_DATA_HOME", "")
+        return (Path(home) if os.path.isabs(home) else Path.home() / ".local" / "share") / "hato"
+    base = base or Path.home() / "Library" / "Application Support"
     new, old = Path(base) / "Hato", Path(base) / "Bottle Receiver"
     if (new / "luid").exists() or not old.is_dir():
         return new
@@ -389,7 +394,7 @@ class IdStore:
 ID_FILE = """Hato ID, version 1
 
 This is a private ID for SSTP Bottle. It works like a password, so don't share it.
-To use it, choose Import ID in Hato's File menu.
+To use it, choose Import ID in Hato's menu.
 
 ID: %s
 """
@@ -681,8 +686,8 @@ def main():
     store = IdStore(data_folder())
     luid = store.load()
     if luid is None:
-        print("First run: this asks bottle.mikage.to for an anonymous ID and saves it on this Mac.\n"
-              "Bottle asks people to keep using the same one. Treat it like a password.")
+        print("First run: this asks bottle.mikage.to for an anonymous ID and saves it on %s.\n"
+              "Bottle asks people to keep using the same one. Treat it like a password." % HERE)
         if in_maintenance():
             raise BottleError("Bottle is in its monthly maintenance (4-5 a.m. Japan time on the 4th). "
                               "Please try again later.")

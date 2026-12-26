@@ -1,8 +1,8 @@
 # Hato Manual
 
-Hato connects your Mac or Windows PC to [SSTP Bottle](http://bottle.mikage.to/), where people send short, anonymous scenes for desktop ghosts to perform. It's unofficial, and isn't connected with Bottle's administrators.
+Hato connects your Mac, Windows or Linux computer to [SSTP Bottle](http://bottle.mikage.to/), where people send short, anonymous scenes for desktop ghosts to perform. It's unofficial, and isn't connected with Bottle's administrators.
 
-This manual covers both versions. They work the same way, and it says so where they differ.
+This manual covers all three versions. They work the same way, and it says so where they differ.
 
 ## Getting started
 
@@ -12,7 +12,7 @@ This manual covers both versions. They work the same way, and it says so where t
 
 If you already have an ID, click **Import an ID…** instead of **Get My ID**.
 
-To see messages performed, also run a ghost program, such as [Utatane](https://github.com/opera7133/Utatane) on a Mac or [SSP](http://ssp.shillest.net/) on Windows. Without one, messages still appear in Hato.
+To see messages performed, also run a ghost program, such as [Utatane](https://github.com/opera7133/Utatane) on a Mac, [SSP](http://ssp.shillest.net/) on Windows, or [ninix-kagari](https://github.com/Tatakinov/ninix-kagari) on Linux. Without one, messages still appear in Hato.
 
 It's a good idea to read for a while before sending anything.
 
@@ -47,7 +47,7 @@ By default, your ghost performs every message as it arrives. In Settings, you ca
 - **Only messages written for it**, which skips messages for other ghosts and ones that don't name a ghost
 - **Nothing**, which just shows messages in Hato
 
-Settings is in the Hato menu on a Mac, and in the File menu on Windows.
+Settings is in the Hato menu on a Mac, in the File menu on Windows, and in the main menu (the three lines at the top right) on Linux.
 
 Some messages ask for poses your ghost doesn't have. Hato leaves those out, so your ghost says the words without changing pose.
 
@@ -107,7 +107,7 @@ Click **Dialogue** to switch back. If the script uses something dialogue lines c
 
 In Settings, list words or names to watch for, one per line. The list starts empty. Messages that mention one turn yellow and are collected under **Flagged**.
 
-Hato plays a sound when one arrives. If you're in another app, you also get a notification, and a count on the Dock icon or taskbar button. Notices from Bottle's administrators alert you the same way.
+Hato plays a sound when one arrives. If you're in another app, you also get a notification, and a count on the Dock icon or taskbar button. On Linux, whether the count appears depends on your desktop. Notices from Bottle's administrators alert you the same way.
 
 On a Mac, macOS asks the first time whether Hato may show notifications. You can change your answer in System Settings, under Notifications.
 
@@ -117,7 +117,7 @@ Only new messages are flagged, not ones already in your log.
 
 Hato keeps every message it receives and sends, on this computer only.
 
-- **Export** (the arrow beside the search box) saves the log as a file you can open in a spreadsheet.
+- **Export** (the arrow near the search box) saves the log as a file you can open in a spreadsheet.
 - **Persistent logs**, in Settings, keeps messages after you quit. When it's off, new messages are forgotten when you quit. Ones already saved stay until you delete the log.
 - **Delete the Log…**, in Settings, erases every message saved on this computer. It doesn't affect Bottle's public log.
 
@@ -125,8 +125,8 @@ Messages belong to the people who wrote them, so please don't repost them.
 
 ## Staying connected
 
-- **Closing the window** keeps Hato connected. To bring it back, click Hato's icon in the Dock on a Mac, or near the clock on Windows. Windows may keep it behind the small arrow there.
-- **Quitting** disconnects you, so leave Hato running if you don't want to miss anything. On Windows, quit with **Exit and Disconnect** in the File menu, or right-click the icon near the clock.
+- **Closing the window** keeps Hato connected. To bring it back, click Hato's icon in the Dock on a Mac, or near the clock on Windows. Windows may keep it behind the small arrow there. On Linux, open Hato again from your applications.
+- **Quitting** disconnects you, so leave Hato running if you don't want to miss anything. On Windows, quit with **Exit and Disconnect** in the File menu, or right-click the icon near the clock. On Linux, choose **Quit and Disconnect** in the main menu.
 - **If the connection drops**, Hato tries again after about a minute, then waits longer each time. Click **Try Now** to try sooner.
 - **While connected**, Hato keeps your computer awake, though the screen can turn off. You can change this in Settings. Closing a laptop's lid still puts it to sleep.
 
@@ -140,8 +140,8 @@ To choose when to connect, turn off **Connect when Hato opens** in Settings.
 - **It says another copy of Hato is already connected.** It may still be closing from last time, so wait a moment and click **Connect**.
 - **I can't get an ID.** Bottle does maintenance from about 4 to 5 a.m. Japan time on the 4th of each month. Try again later.
 - **Send… is gray.** Join a channel that isn't read-only, and check the message below what you've written.
-- **No notifications appear.** They're only shown when you're in another app. Also check that Do Not Disturb is off, and that Hato is allowed: on a Mac, in System Settings, under Notifications; on Windows, in Settings, under System > Notifications.
-- **Your computer won't open Hato.** It isn't signed by a company, so both systems warn you about a downloaded copy. On a Mac, try to open it once, then go to System Settings > Privacy & Security and click **Open Anyway**. On Windows, click **More info**, then **Run anyway**.
+- **No notifications appear.** They're only shown when you're in another app. Also check that Do Not Disturb is off, and that Hato is allowed: on a Mac, in System Settings, under Notifications; on Windows, in Settings, under System > Notifications; on Linux, in your desktop's notification settings.
+- **Your computer won't open Hato.** It isn't signed by a company, so macOS and Windows warn you about a downloaded copy. On a Mac, try to open it once, then go to System Settings > Privacy & Security and click **Open Anyway**. On Windows, click **More info**, then **Run anyway**.
 
 If you're still stuck, [report a problem](https://github.com/w8w888/hato/issues). Reports are public, so never include your ID.
 
@@ -153,7 +153,7 @@ To see it, open Settings and click **Show** under **Your ID**. **Copy** puts it 
 
 You can't see anyone else's ID, and they can't see yours. Messages on Bottle are anonymous.
 
-**Export ID…**, in the File menu, saves your ID in a file. Use it as a backup, or to use the same ID on another computer. Keep the file private.
+**Export ID…**, in the File menu (on Linux, the main menu), saves your ID in a file. Use it as a backup, or to use the same ID on another computer. Keep the file private.
 
 **Import ID…** uses an ID from a file. If you already have a different ID, Hato asks before replacing it, and keeps the old one in the folder below, in a file whose name starts with `luid-replaced`.
 
@@ -165,6 +165,7 @@ Hato keeps your ID, settings and log in this folder:
 
 - On a Mac: `~/Library/Application Support/Hato`
 - On Windows: `%LOCALAPPDATA%\Hato` (to open it, press Windows+R, paste that and press Enter)
+- On Linux: `~/.local/share/hato`
 
 ## Staying safe
 
@@ -179,7 +180,7 @@ Anyone can write on Bottle, so Hato treats every message as untrusted. It only p
 
 ## Keyboard shortcuts
 
-The Mac's is first, then Windows'.
+The Mac's is first, then the one for Windows and Linux.
 
 - **⌘F** or **Ctrl+F** searches the log, or this manual if it's in front.
 - **⌘E** or **Ctrl+E** exports the log.
