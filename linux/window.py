@@ -10,9 +10,11 @@ PLAYS = [("all", "Every message"), ("own", "Only messages written for it"), ("no
 
 
 class Sidebar(Gtk.Box):
-    def __init__(self, chosen, ticked, connecting):
+    picking = False
+
+    def __init__(self, chosen, ticked, connecting, in_use):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        self.chosen, self.ticked = chosen, ticked
+        self.chosen, self.ticked, self.in_use = chosen, ticked, in_use
         self.picked, self.quiet, self.names, self.rows = ("all", ""), False, None, {}
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
         self.list.add_css_class("navigation-sidebar")
@@ -68,10 +70,15 @@ class Sidebar(Gtk.Box):
 
     def pick(self, key):
         """Selects a view or channel, or All if it's no longer listed."""
+        self.picking = True
         self.list.select_row(self.rows.get(key) or self.rows[("all", "")])
+        self.picking = False
 
     def _selected(self, _, r):
         if r and not self.quiet and r.key != self.picked:
+            if not self.picking and not self.in_use():      # GTK moved the focus as the sidebar came or went; nobody chose this
+                GLib.idle_add(lambda: self.pick(self.picked))
+                return
             self.picked = r.key
             self.chosen(*r.key)
 
@@ -475,14 +482,13 @@ class Settings(Adw.PreferencesDialog):
 class Window(Adw.ApplicationWindow):
     def __init__(self, core, **props):
         super().__init__(title="Hato", default_width=1020, default_height=740, **props)
-        self.set_size_request(800, 560)
         css = Gtk.CssProvider()
         css.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(self.get_display(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.core = core
         self.state, self.options, self.channels, self.people = {"status": "off", "text": ""}, {}, [], None
         self.ticking, self.view, self.channel, self.text, self.seq = {}, "all", "", "", 0      # ticking: clicks the core hasn't answered yet
-        self.side = Sidebar(self._chosen, self._ticked, self._connect)
+        self.side = Sidebar(self._chosen, self._ticked, self._connect, lambda: self.split.get_show_sidebar() and self.split.get_collapsed() == self.tucked)
         self.messages = MessageList(self._did, lambda: self.look(min(self.messages.items)) if self.messages.items else None)
         self.compose = Compose(core, self.ask, self.toast)
         self.settings = Settings(self)
@@ -503,7 +509,7 @@ class Window(Adw.ApplicationWindow):
         self.search.connect("search-changed", self._searched)
         self.search.update_property([Gtk.AccessibleProperty.LABEL], ["Search"])
         bar.set_title_widget(self.about)
-        self.split = Adw.OverlaySplitView(sidebar=left, min_sidebar_width=236, max_sidebar_width=300, sidebar_width_fraction=0.26)
+        self.split = Adw.OverlaySplitView(sidebar=left, min_sidebar_width=236, max_sidebar_width=300, sidebar_width_fraction=0.2)
         toggle = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Show or hide the sidebar", active=True)
         toggle.update_property([Gtk.AccessibleProperty.LABEL], ["Sidebar"])
         self.split.bind_property("show-sidebar", toggle, "active", 1 | 2)
@@ -517,9 +523,35 @@ class Window(Adw.ApplicationWindow):
         main.add_top_bar(bar)
         self.split.set_content(main)
         self.set_content(self.split)
+        self.parts, self.sizes = (left, main), None
+        self.narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 880px"))
+        self.narrow.add_setter(self.split, "collapsed", True)
+        self.tucked = False                     # follows "collapsed" once the change has settled
+
+        def settled():
+            self.tucked = self.split.get_collapsed()
+        self.split.connect("notify::collapsed", lambda *_: GLib.timeout_add(200, settled))
+        self.add_breakpoint(self.narrow)
+        self.fit()
+        self.set_default_size(max(1020, self.sizes[1] + 160), 740)      # a joined channel's name needs room too
+        for name in ("gtk-font-name", "gtk-xft-dpi"):
+            Gtk.Settings.get_default().connect("notify::" + name, lambda *_: GLib.idle_add(lambda: self.fit()))
         GLib.timeout_add_seconds(1, self._tick)
         self.draw_channels()
         self.draw_state()
+
+    def fit(self):
+        """Tucks the sidebar away when it and the messages don't both fit, which depends on the font."""
+        across, down = Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL
+        edge = 16
+        side, main = (w.measure(across, -1)[0] for w in self.parts)
+        side = max(side, 236)
+        both = min(max(main + side, int(main / 0.8) + 1), main + max(side, 300)) + edge         # the sidebar takes a fifth, from 236 to 300
+        sizes = (max(main, side) + edge, both, max(560, *(w.measure(down, -1)[0] + edge for w in self.parts)))
+        if sizes != self.sizes:
+            self.sizes = sizes
+            self.set_size_request(sizes[0], sizes[2])
+            self.narrow.set_condition(Adw.BreakpointCondition.parse("max-width: %dpx" % both))
 
     def flush(self):
         self.settings.save_words()
@@ -596,6 +628,8 @@ class Window(Adw.ApplicationWindow):
         self.search.set_placeholder_text("Search this channel" if channel else "Search the log")
         self.about.set_title(channel or next(v[1] for v in VIEWS if v[0] == view))
         self.look()
+        if self.split.get_collapsed():          # it's covering the messages
+            self.split.set_show_sidebar(False)
 
     def _ticked(self, name, on):
         self.ticking[name] = on
@@ -659,6 +693,7 @@ class Window(Adw.ApplicationWindow):
 
     # Status
     def _tick(self):
+        self.fit()
         if self.state["status"] == "waiting":
             self.draw_state()
         return True
@@ -685,6 +720,7 @@ class Window(Adw.ApplicationWindow):
         on = self.state["status"] == "on"
         self.side.show(self.channels, on, None if self.channels else "Bottle didn't list any." if on else "Connect to see them.")
         self.compose.show(self.channels)
+        self.fit()
 
     def fail(self, text):
         self.receive({"event": "state", "status": "error", "text": text})

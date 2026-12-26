@@ -254,10 +254,35 @@ until("replaces it, and stays disconnected", lambda: "was imported" in ui.said a
 file.unlink()
 own.ticks["notify"].set_active(False)
 until("notifications can be turned off", lambda: app.options["notify"] is False)
-ui.set_default_size(800, 560)
-until("still at the newest message when made smaller", lambda: ui.get_width() < 880 and messages.at_end)
-until("every message fits when small", fitting)
-picture("6-small")
+
+
+def room(): return all(not w.get_mapped() or w.get_width() >= w.measure(Gtk.Orientation.HORIZONTAL, -1)[0] for w in ui.parts)
+def same_view(): return (ui.view, ui.channel, side.picked) == ("all", "", ("all", "")) and side.list.get_selected_row() == side.rows[side.picked]
+def tucked(): return ui.split.get_collapsed() and not ui.split.get_show_sidebar()
+
+
+until("the sidebar shows when there's room", lambda: not ui.split.get_collapsed() and ui.split.get_show_sidebar() and room())
+usual = Gtk.Settings.get_default().get_property("gtk-font-name")
+for font, size in ((usual, "small"), ("Sans 14", "small with big letters")):
+    Gtk.Settings.get_default().set_property("gtk-font-name", font)
+    spin(1.2)                                   # it looks at the font once a second
+    ui.set_default_size(500, 400)
+    until("%s: the sidebar tucks away" % size, lambda: ui.get_width() < ui.sizes[1] - 100 and tucked() and room())
+    until("%s: the view stays the same" % size, same_view)
+    until("%s: still at the newest message" % size, lambda: messages.at_end)
+    until("%s: every message fits" % size, fitting)
+    picture("6-" + size.replace(" ", "-"))
+    ui.split.set_show_sidebar(True)
+    until("%s: the sidebar can be opened" % size, lambda: ui.split.get_show_sidebar() and room() and ui.view == "all")
+    side.list.select_row(side.rows[("sent", "")])         # as a click does
+    until("%s: choosing something closes it" % size, lambda: ui.view == "sent" and tucked())
+    side.pick(("all", ""))
+    ui.set_default_size(ui.sizes[1] + 60, 740)
+    until("%s: the sidebar comes back with the room" % size, lambda: not ui.split.get_collapsed() and ui.split.get_show_sidebar() and room())
+    spin(0.4)
+    until("%s: the view is still the same" % size, same_view)
+Gtk.Settings.get_default().set_property("gtk-font-name", usual)
+spin(1.2)
 ui.set_default_size(1020, 740)
 
 app.help()

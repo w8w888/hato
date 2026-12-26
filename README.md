@@ -125,6 +125,7 @@ To publish a release, change `VERSION`, write `notes/<version>.md`, and push a t
 ## Where the versions differ
 
 - With the window closed, Hato stays in the Dock on a Mac, and near the clock on Windows. On Linux, opening it again brings it back.
+- On Linux, the sidebar tucks away in a narrow window. The button at the top left brings it back.
 - The list loads 100 messages at a time on a Mac or Linux, and 50 on Windows.
 - The Terminal version is for Mac and Linux.
 
