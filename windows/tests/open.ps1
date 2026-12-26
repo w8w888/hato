@@ -12,7 +12,7 @@ $exe = (Resolve-Path $exe).Path
 
 $p = Start-Process $exe -PassThru
 Check 'opens, and needs an ID' (Until { $p.Refresh(); $p.MainWindowTitle -like '*Not set up*' })
-Check 'makes its data folder' (Test-Path "$new\settings.json")
+Check 'makes its data folder' (Test-Path "$new\log.sqlite3")
 $w = $p.MainWindowHandle
 [void][W]::PostMessage($w, 0x10, 0, 0)
 Check 'closing the window hides it' (Until { -not [W]::IsWindowVisible($w) })

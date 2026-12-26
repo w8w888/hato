@@ -416,6 +416,17 @@ namespace Hato
                 r.Ghost.Shell = r.Shell("", "surface10.png", "surface23.png"); r.Core.Stage.Add(script, "x", "sakura", true); True(r.Ghost.Wait(3)[2].Contains(@"Script: \hあ\s[23]い\uう\s[10]え\e"));
             }
         }
+        static void Asking_for_its_name_is_safe_while_it_opens()
+        {
+            foreach (var answer in new[] { "200 OK", "204 No Content", "404 Not Found" })
+                using (var r = new Rig().Online(o => o.Play = "own"))
+                {
+                    r.Ghost.Name = "なる"; r.Ghost.NameProperty = answer; var s = r.Core.Stage;
+                    s.Add(@"\hあ\e", "x", "なる", false); s.Join(); True(r.Ghost.Wait(1)[0].Contains("あ"), answer);
+                    if (answer != "204 No Content") { s.Add(@"\hい\e", "x", "Kero", false); s.Join(); Same(r.Ghost.Heard.Count, 1, answer); }
+                    Same(r.Ghost.Asked, answer == "404 Not Found" ? 2 : 0, answer);
+                }
+        }
         static void A_preview_never_reaches_bottle()
         {
             using (var r = new Rig().Online()) { r.Core.Try(new Draft { Scripting = true, Script = @"\t\hためし\e" }); True(r.Ghost.Wait(1)[0].Contains(@"Script: \hためし\e")); Same(r.Bottle.Sent().Count, 0); }
@@ -427,6 +438,15 @@ namespace Hato
                 var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); int port = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
                 var said = new List<string>(); var s = new Stage(new Settings(r.Dir), port, said.Add); s.Start();
                 s.Add(@"\hあ\e", "x", "", false); s.Add(@"\hあ\e", "x", "", false); s.Join(); Same(said.Count, 1, "says so once"); True(said[0].StartsWith("No ghost program")); s.Add(@"\hあ\e", "x", "", true); s.Join(); Same(said.Count, 2);
+            }
+        }
+        static void A_minimized_ghost()
+        {
+            using (var r = new Rig().Online())
+            {
+                var s = r.Core.Stage; r.Ghost.Minimized = true; int n = r.Win.Count; s.Add(@"\hあ\e", "x", "", false); s.Add(@"\hい\e", "x", "", false); s.Join();
+                Same(string.Join("|", r.Win.All.Skip(n).Where(e => e.What == "toast").Select(e => e.Text)), "The ghost is minimized. Messages will only be shown here until it's back on screen.");
+                r.Ghost.Minimized = false; s.Add(@"\hう\e", "x", "", false); True(r.Ghost.Wait(1)[0].Contains("う"));
             }
         }
         static void Watch_words()

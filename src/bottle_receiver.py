@@ -283,9 +283,10 @@ class Speaker(threading.Thread):
                 return
             except OSError:
                 code = None
-            if code in (None, 503):         # 503: the program is open, but no ghost is
+            if code in (None, 503, 512):    # 503: the program is open, but no ghost is; 512: the ghost is minimized
                 if not self.down:
-                    self.say("(%s Messages will only be shown here until one is.)" % (
+                    self.say("(The ghost is minimized. Messages will only be shown here until it's back on screen.)"
+                             if code == 512 else "(%s Messages will only be shown here until one is.)" % (
                         "The ghost program is open, but no ghost is on screen." if code
                         else "No ghost program is running."))
                 self.down = True

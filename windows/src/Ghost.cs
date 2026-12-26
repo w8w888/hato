@@ -240,9 +240,10 @@ namespace Hato
                     return;
                 }
                 catch (SocketException) { }
-                if (code == -1 || code == 503)      // 503: the program is open, but no ghost is
+                if (code == -1 || code == 503 || code == 512)      // 503: the program is open, but no ghost is; 512: the ghost is minimized
                 {
-                    if (!down) say((code == 503 ? "The ghost program is open, but no ghost is on screen." : "No ghost program is running.") + " Messages will only be shown here until one is.");
+                    if (!down) say(code == 512 ? "The ghost is minimized. Messages will only be shown here until it's back on screen."
+                        : (code == 503 ? "The ghost program is open, but no ghost is on screen." : "No ghost program is running.") + " Messages will only be shown here until one is.");
                     down = true;
                     return;
                 }
@@ -258,8 +259,11 @@ namespace Hato
         }
 
         /// <summary>The first line of the ghost program's answer, or null.</summary>
-        string Ask(string command)
+        string Ask(string command) { int code; return Ask(command, out code); }
+        /// <summary>code: the answer's number, or 0 if there was none.</summary>
+        string Ask(string command, out int code)
         {
+            code = 0;
             var data = new List<byte>();
             try
             {
@@ -284,14 +288,21 @@ namespace Hato
             var charset = Regex.Match(Encoding.ASCII.GetString(bytes), "^Charset: *(shift_jis|windows-31j|cp932)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
             var answer = (charset.Success ? Text.Sjis : Encoding.UTF8).GetString(bytes);
             int split = answer.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-            if (split < 0 || !Regex.IsMatch(answer, @"^SSTP/[0-9]\.[0-9] 200")) return null;
+            var status = Regex.Match(answer, @"^SSTP/[0-9]\.[0-9] ([0-9]{3})");
+            if (status.Success) code = int.Parse(status.Groups[1].Value);
+            if (split < 0 || code != 200) return null;
             var first = Text.Clean(answer.Substring(split).Trim().Split('\r')[0]).Trim();
             return first != "" ? first : null;
         }
         /// <summary>The main character's name, or null if it can't be found out.</summary>
         string OnScreen()
         {
-            var name = (Ask("GetName") ?? "").Split(',')[0].Trim();
+            // GetName comes second because it crashes SSP 2.6.57 while that's opening. SSP answers the
+            // first question safely, with 204 until a ghost is on screen. Other programs may refuse it.
+            int code;
+            var name = Ask("GetProperty[currentghost.sakuraname]", out code);
+            if (name != null || code < 400) return name;
+            name = (Ask("GetName") ?? "").Split(',')[0].Trim();
             return name != "" ? name : null;
         }
     }

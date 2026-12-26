@@ -139,6 +139,9 @@ namespace Hato
     class FakeGhost
     {
         public string Name = "Sakura", Shell = null;
+        public string NameProperty = "200 OK";          // how it answers when asked for its name as a property
+        public int Asked;                               // how many times it was asked with GetName
+        public bool Minimized = false;
         public int Busy;                                // how many times to say it's still talking
         public readonly List<string> Heard = new List<string>();
         public readonly int Port;
@@ -149,9 +152,11 @@ namespace Hato
                 var b = new byte[65536];
                 var t = Encoding.UTF8.GetString(b, 0, s.Receive(b));
                 Action<string> say = r => s.Send(Encoding.UTF8.GetBytes(r));
-                if (t.Contains("Command: GetName")) say("SSTP/1.4 200 OK\r\nCharset: UTF-8\r\n\r\n" + Name + ",x\r\n\r\n");
+                if (t.Contains("Command: GetName")) { Asked++; say("SSTP/1.4 200 OK\r\nCharset: UTF-8\r\n\r\n" + Name + ",x\r\n\r\n"); }
+                else if (t.Contains("Command: GetProperty[currentghost.sakuraname]")) say("SSTP/1.4 " + NameProperty + "\r\n\r\n" + (NameProperty == "200 OK" ? Name + "\r\n\r\n" : ""));
                 else if (t.Contains("Command: GetProperty[currentghost.shelllist.current.path]"))
                     say(Shell != null ? "SSTP/1.4 200 OK\r\nCharset: UTF-8\r\n\r\n" + Shell + "\r\n\r\n" : "SSTP/1.4 404 Not Found\r\n\r\n");
+                else if (Minimized) say("SSTP/1.4 512 Invisible\r\n\r\n");
                 else if (Busy > 0) { Busy--; say("SSTP/1.4 409 Conflict\r\n\r\n"); }
                 else { lock (Heard) Heard.Add(t); say("SSTP/1.4 204 No Content\r\n\r\n"); }
             });

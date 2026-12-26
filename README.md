@@ -13,7 +13,7 @@ Both versions have the same features and share one version number. This is what 
 | Connecting and joining channels | Yes | Yes |
 | Receiving messages | Yes | Not yet |
 | Sending and voting | Not yet | Not yet |
-| Ghosts performing messages | With Utatane | Not yet |
+| Ghosts performing messages | With Utatane | With SSP 2.6.57 and 2.9.53, using sample messages |
 
 ## Install
 

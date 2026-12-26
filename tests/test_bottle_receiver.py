@@ -429,6 +429,15 @@ class Ssp(unittest.TestCase):
         self.assertEqual(len(said), 1)
         self.assertIn("no ghost is on screen", said[0])
 
+    def test_minimized_ghost_said_once(self):
+        port = serve(lambda c: (c.recv(4096), c.sendall(b"SSTP/1.4 512 Invisible\r\n\r\n")))
+        said = []
+        sp = b.Speaker(said.append, ("127.0.0.1", port))
+        sp.deliver(b"x")
+        sp.deliver(b"x")
+        self.assertEqual(len(said), 1)
+        self.assertIn("is minimized", said[0])
+
 
 class WholeProgram(unittest.TestCase):
     def test_first_and_second_run(self):
