@@ -1,4 +1,4 @@
-// Starts bottle_core.py, passes news and commands between it and the window, and looks after what concerns the Mac itself.
+// Starts hato_core.py, passes news and commands between it and the window, and looks after what concerns the Mac itself.
 import AppKit
 import UserNotifications
 

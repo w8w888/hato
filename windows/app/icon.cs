@@ -1,4 +1,4 @@
-// Makes hato.ico, the app's icon, from ../../pigeon.jpg, the picture the Mac version uses too. Only needed if you change the picture:
+// Makes hato.ico, the app's icon, from ../../hato.jpg, the picture the Mac version uses too. Only needed if you change the picture:
 //   build.bat icon
 using System;
 using System.IO;

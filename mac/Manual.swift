@@ -45,7 +45,7 @@ final class ManualWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate {
         contentMinSize = NSSize(width: 680, height: 420)
         center()
 
-        let source = (try? String(contentsOf: file, encoding: .utf8)) ?? "# Hato Manual\n\nThe manual is missing from this copy of Hato. Read it at [GitHub](https://github.com/w8w888/sstp_pigeon/blob/main/MANUAL.md)."
+        let source = (try? String(contentsOf: file, encoding: .utf8)) ?? "# Hato Manual\n\nThe manual is missing from this copy of Hato. Read it at [GitHub](https://github.com/w8w888/hato/blob/main/MANUAL.md)."
         text.textStorage!.setAttributedString(draw(source))
         table.dataSource = self
         table.delegate = self

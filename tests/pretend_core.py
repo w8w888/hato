@@ -2,8 +2,8 @@
 import os, pathlib, sys, tempfile, threading, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import test_bottle_core as t
-import bottle_core as c
+import test_hato_core as t
+import hato_core as c
 
 server, ghost = t.Server(), t.Ghost()
 with tempfile.TemporaryDirectory() as d:

@@ -17,11 +17,11 @@ compile() {
 }
 compile &
 one=$!
-(swift "$here/icon.swift" "$here/../pigeon.jpg" "$work/Hato.iconset" && iconutil -c icns -o "$app/Contents/Resources/Hato.icns" "$work/Hato.iconset") &
+(swift "$here/icon.swift" "$here/../hato.jpg" "$work/Hato.iconset" && iconutil -c icns -o "$app/Contents/Resources/Hato.icns" "$work/Hato.iconset") &
 two=$!
 wait $one
 wait $two
-cp "$here/../src/bottle_core.py" "$here/../src/bottle_receiver.py" "$here/../MANUAL.md" "$here/../VERSION" "$app/Contents/Resources/"
+cp "$here/../src/hato_core.py" "$here/../src/hato_receiver.py" "$here/../MANUAL.md" "$here/../VERSION" "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

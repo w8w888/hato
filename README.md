@@ -17,7 +17,7 @@ Both versions have the same features and share one version number. This is what 
 
 ## Install
 
-**[Download the latest release](https://github.com/w8w888/sstp_pigeon/releases/latest)**, unzip it, and move Hato wherever you like.
+**[Download the latest release](https://github.com/w8w888/hato/releases/latest)**, unzip it, and move Hato wherever you like.
 
 | | You need | The first time you open it |
 |---|---|---|
@@ -31,8 +31,8 @@ To have messages performed, also run a ghost program that listens for SSTP on po
 On a Mac:
 
 ```
-git clone https://github.com/w8w888/sstp_pigeon.git
-cd sstp_pigeon
+git clone https://github.com/w8w888/hato.git
+cd hato
 mac/build.sh
 ```
 
@@ -48,7 +48,7 @@ To back up your ID or use it on another computer, choose **Export ID…** and **
 
 **[Read the manual](MANUAL.md)** for everything else. It's also in Hato, under Help > Hato Manual.
 
-On a Mac, there's also an older receive-only version for the Terminal: `python3 src/bottle_receiver.py`. It shares the app's ID, and only one of the two can be connected at a time.
+On a Mac, there's also an older receive-only version for the Terminal: `python3 src/hato_receiver.py`. It shares the app's ID, and only one of the two can be connected at a time.
 
 ## Bottle's rules
 
@@ -70,7 +70,7 @@ The app says who it is in every request. It reconnects slowly (1 minute, rising 
 
 ## Your data
 
-Your ID, settings and log stay on your computer, outside this repository: in `~/Library/Application Support/Bottle Receiver` on a Mac, and `%LOCALAPPDATA%\Hato` on Windows. Both use the same file formats. **Export…** writes the log as tab-separated text.
+Your ID, settings and log stay on your computer, outside this repository: in `~/Library/Application Support/Hato` on a Mac, and `%LOCALAPPDATA%\Hato` on Windows. Both use the same file formats. **Export…** writes the log as tab-separated text.
 
 ## Security
 
@@ -84,9 +84,9 @@ Messages come from strangers, over a connection Bottle doesn't encrypt, so anyon
 
 | Path | What it does |
 |---|---|
-| `VERSION`, `MANUAL.md`, `pigeon.jpg` | The version number, manual and icon, which both apps use |
-| `src/bottle_receiver.py` | Mac: the protocol, and the receive-only Terminal version |
-| `src/bottle_core.py` | Mac: sending, voting, the log, settings and reconnecting |
+| `VERSION`, `MANUAL.md`, `hato.jpg` | The version number, manual and icon, which both apps use |
+| `src/hato_receiver.py` | Mac: the protocol, and the receive-only Terminal version |
+| `src/hato_core.py` | Mac: sending, voting, the log, settings and reconnecting |
 | `mac/` | Mac: the window and `build.sh` |
 | `tests/` | Mac: the tests |
 | `windows/src/` | Windows: everything behind the window |
@@ -100,8 +100,8 @@ The Mac version is Swift and Python. The Windows version is C# and WPF on .NET F
 The tests contact nothing outside your computer. On a Mac:
 
 ```
-python3 tests/test_bottle_receiver.py
-python3 tests/test_bottle_core.py
+python3 tests/test_hato_receiver.py
+python3 tests/test_hato_core.py
 tests/check.sh                  # drives the window without showing it
 ```
 
@@ -127,7 +127,7 @@ To publish a release, change `VERSION`, write `notes/<version>.md`, and push a t
 
 ## Picture credit
 
-The icon, `pigeon.jpg`, is cropped from a plate in *Illustriertes Prachtwerk sämtlicher Taubenrassen* (1906), credited to Anton Schöner. It's listed as public domain by the [Public Domain Image Archive](https://pdimagearchive.org/images/ef2c5c18-5fe0-4dfc-b745-7d231ec30da8).
+The icon, `hato.jpg`, is cropped from a plate in *Illustriertes Prachtwerk sämtlicher Taubenrassen* (1906), credited to Anton Schöner. It's listed as public domain by the [Public Domain Image Archive](https://pdimagearchive.org/images/ef2c5c18-5fe0-4dfc-b745-7d231ec30da8).
 
 ## License
 

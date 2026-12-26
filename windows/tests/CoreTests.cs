@@ -1,5 +1,5 @@
 // Tests for the working part, against a pretend Bottle and a pretend ghost. Nothing leaves this PC.
-// Mostly the same checks as the Mac version's tests/test_bottle_core.py and test_bottle_receiver.py.
+// Mostly the same checks as the Mac version's tests/test_hato_core.py and test_hato_receiver.py.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

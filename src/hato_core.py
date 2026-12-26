@@ -2,7 +2,7 @@
 
 Commands arrive as one JSON object per line on standard input; events leave the same way
 on standard output. Nothing listens on the network, so web pages can't reach it.
-The protocol itself is in bottle_receiver.py. Needs only Python 3.9 or later.
+The protocol itself is in hato_receiver.py. Needs only Python 3.9 or later.
 """
 import json
 import os
@@ -19,8 +19,8 @@ import unicodedata
 import fcntl
 from pathlib import Path
 
-import bottle_receiver as b
-from bottle_receiver import BottleError, Disconnected, Quiet, clean, first
+import hato_receiver as b
+from hato_receiver import BottleError, Disconnected, Quiet, clean, first
 
 HERE = Path(__file__).resolve().parent
 VERSION = next(p for p in (HERE / "VERSION", HERE.parent / "VERSION") if p.exists()).read_text().strip()    # in the app; in the repository
@@ -715,7 +715,7 @@ class Link(b.Receiver):
 # --------------------------------------------------------------------------- the app
 
 class App:
-    def __init__(self, folder=b.DATA_DIR, out=sys.stdout, cgi=None, connect=b.connect_slpp, ssp=b.SSP_ADDR, stage=None):
+    def __init__(self, folder, out=sys.stdout, cgi=None, connect=b.connect_slpp, ssp=b.SSP_ADDR, stage=None):
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
         os.chmod(self.folder, 0o700)
@@ -1089,4 +1089,4 @@ class App:
 
 if __name__ == "__main__":
     sys.stdin.reconfigure(encoding="utf-8")
-    App().run(sys.stdin)
+    App(b.data_folder()).run(sys.stdin)

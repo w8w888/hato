@@ -1,4 +1,4 @@
-// The window: a sidebar, the messages, and a place to write. It draws what bottle_core.py reports and sends it commands.
+// The window: a sidebar, the messages, and a place to write. It draws what hato_core.py reports and sends it commands.
 import AppKit
 
 func pinned(_ v: NSView, in box: NSView, _ i: NSEdgeInsets = NSEdgeInsets()) {

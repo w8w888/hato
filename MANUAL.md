@@ -143,7 +143,7 @@ To choose when to connect, turn off **Connect when Hato opens** in Settings.
 - **No notifications appear.** They're only shown when you're in another app. Also check that Do Not Disturb is off, and that Hato is allowed: on a Mac, in System Settings, under Notifications; on Windows, in Settings, under System > Notifications.
 - **Your computer won't open Hato.** It isn't signed by a company, so both systems warn you about a downloaded copy. On a Mac, try to open it once, then go to System Settings > Privacy & Security and click **Open Anyway**. On Windows, click **More info**, then **Run anyway**.
 
-If you're still stuck, [report a problem](https://github.com/w8w888/sstp_pigeon/issues). Reports are public, so never include your ID.
+If you're still stuck, [report a problem](https://github.com/w8w888/hato/issues). Reports are public, so never include your ID.
 
 ## Your ID
 
@@ -163,7 +163,7 @@ Bottle allows one connection per ID, so connect from one computer at a time.
 
 Hato keeps your ID, settings and log in this folder:
 
-- On a Mac: `~/Library/Application Support/Bottle Receiver`
+- On a Mac: `~/Library/Application Support/Hato`
 - On Windows: `%LOCALAPPDATA%\Hato` (to open it, press Windows+R, paste that and press Enter)
 
 ## Staying safe

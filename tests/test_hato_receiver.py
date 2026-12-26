@@ -1,10 +1,11 @@
 """Offline tests: a pretend Bottle server on this computer. Nothing leaves it.
 
-Run: python3 tests/test_bottle_receiver.py
+Run: python3 tests/test_hato_receiver.py
 """
 import contextlib
 import datetime
 import functools
+import fcntl
 import io
 import os
 import pathlib
@@ -20,8 +21,8 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
-import bottle_core as core
-import bottle_receiver as b
+import hato_core as core
+import hato_receiver as b
 
 LUID = "abc123.DEF" * 8
 _real_connect = socket.socket.connect
@@ -252,6 +253,34 @@ class Ids(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.store = b.IdStore(pathlib.Path(t.name) / "data")
 
+    def test_the_old_data_folder_is_moved(self):
+        base = self.store.folder.parent
+        new, old = base / "Hato", base / "Bottle Receiver"
+        self.assertEqual(b.data_folder(base), new)          # nothing to move
+        self.assertFalse(new.exists())
+        b.IdStore(old).create(lambda: LUID)
+        (old / "log.sqlite3").write_bytes(b"log")
+        with open(old / "lock", "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(b.data_folder(base), old)      # an older copy is connected, so it stays
+            self.assertFalse(new.exists())
+        self.assertEqual(b.data_folder(base), new)
+        self.assertFalse(old.exists())
+        self.assertEqual((b.IdStore(new).load(), (new / "log.sqlite3").read_bytes()), (LUID, b"log"))
+        old.mkdir()
+        (old / "luid").write_text("other")
+        self.assertEqual(b.data_folder(base), new)          # never over the one in use
+        self.assertEqual((b.IdStore(new).load(), (old / "luid").read_text()), (LUID, "other"))
+
+    def test_an_old_id_is_never_hidden_or_overwritten(self):
+        base = self.store.folder.parent
+        new, old = base / "Hato", base / "Bottle Receiver"
+        b.IdStore(old).create(lambda: LUID)
+        new.mkdir()
+        (new / "settings.json").write_text("{}")
+        self.assertEqual(b.data_folder(base), old)
+        self.assertEqual(b.IdStore(old).load(), LUID)
+
     def test_saved_privately_and_reused(self):
         self.assertIsNone(self.store.load())
         fake = FakeBottle()
@@ -446,7 +475,7 @@ class WholeProgram(unittest.TestCase):
             for answers in (["y", "9", "2"], ["2"]):
                 out = io.StringIO()
                 with mock.patch.object(b, "Cgi", lambda: fake.cgi), \
-                     mock.patch.object(b, "IdStore", lambda: store), \
+                     mock.patch.object(b, "IdStore", lambda folder: store), mock.patch.object(b, "data_folder"), \
                      mock.patch.object(b, "Receiver", functools.partial(b.Receiver, connect=fake.connect)), \
                      mock.patch("builtins.input", side_effect=answers), \
                      mock.patch("sys.argv", ["x", "--no-ssp"]), contextlib.redirect_stdout(out):
@@ -457,7 +486,7 @@ class WholeProgram(unittest.TestCase):
             self.assertEqual(fake.commands().count("getNewId"), 1)
 
     def test_saying_no_contacts_nobody(self):
-        with tempfile.TemporaryDirectory() as t, mock.patch.object(b, "IdStore", lambda: store), \
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(b, "IdStore", lambda folder: store), mock.patch.object(b, "data_folder"), \
              mock.patch("builtins.input", return_value=""), mock.patch("sys.argv", ["x"]), \
              mock.patch.object(b, "in_maintenance", lambda: False), \
              mock.patch.object(b, "Cgi", side_effect=AssertionError), contextlib.redirect_stdout(io.StringIO()):

@@ -23,8 +23,8 @@ jobs:
           ditto -c -k --keepParent out/Hato.app "Hato-$(cat VERSION)-mac.zip"
       - name: Test
         run: |
-          python3 tests/test_bottle_receiver.py > receiver.txt 2>&1 & a=$!
-          python3 tests/test_bottle_core.py > core.txt 2>&1 & b=$!
+          python3 tests/test_hato_receiver.py > receiver.txt 2>&1 & a=$!
+          python3 tests/test_hato_core.py > core.txt 2>&1 & b=$!
           tests/check.sh "$PWD/pictures" > window.txt 2>&1 & c=$!
           bad=0; wait $a || bad=1; wait $b || bad=1; wait $c || bad=1
           cat receiver.txt core.txt window.txt

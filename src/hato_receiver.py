@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Bottle Receiver: a small, receive-only Terminal client for SSTP Bottle.
+"""Hato for the Terminal: a small, receive-only Terminal client for SSTP Bottle.
 
 Follows http://bottle.mikage.to/doc/inside/slpp.html (SLPP 2.0).
 It shows incoming messages and passes them to SSP on this computer.
 It has no code for posting, voting or downloading logs. The Mac app builds on
-this file and adds the first two in bottle_core.py.
+this file and adds the first two in hato_core.py.
 Needs only Python 3.9 or later.
 """
 import argparse
@@ -23,13 +23,13 @@ import time
 from collections import deque
 from pathlib import Path
 
-AGENT = "Bottle Receiver ver 0.1 (receive-only; macOS)"
+AGENT = "Hato for Terminal ver 0.1 (receive-only; macOS)"
 BOTTLE_HOST = "bottle.mikage.to"
 SLPP_PORT = 9871
 CGI_PORT = 80
 CGI_PATH = "/bottle2.cgi"
 SSP_ADDR = ("127.0.0.1", 9801)
-DATA_DIR = Path.home() / "Library" / "Application Support" / "Bottle Receiver"
+APP_SUPPORT = Path.home() / "Library" / "Application Support"
 
 ENC = "cp932"               # Windows Shift_JIS, as Bottle uses
 IDLE_LIMIT = 3 * 60         # the server sends at least a blank line about once a minute
@@ -308,10 +308,24 @@ def in_maintenance(now=None):
     return now.day == 4 and now.hour == 4
 
 
+def data_folder(base=APP_SUPPORT):
+    """Where the ID, log and settings are kept. Before version 1.1 the folder was called Bottle Receiver, so that's moved."""
+    new, old = Path(base) / "Hato", Path(base) / "Bottle Receiver"
+    if (new / "luid").exists() or not old.is_dir():
+        return new
+    try:
+        with open(old / "lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            os.rename(old, new)                         # all at once, and never over a folder with something in it
+    except OSError:
+        return old              # an older copy is connected, or it can't be moved: use it where it is, and try again next time
+    return new
+
+
 class IdStore:
     """Keeps the private ID in a file only this user can read."""
 
-    def __init__(self, folder=DATA_DIR):
+    def __init__(self, folder):
         self.folder = Path(folder)
         self.path = self.folder / "luid"
 
@@ -664,7 +678,7 @@ def main():
     ap.add_argument("--no-ssp", action="store_true", help="only show messages here")
     args = ap.parse_args()
 
-    store = IdStore()
+    store = IdStore(data_folder())
     luid = store.load()
     if luid is None:
         print("First run: this asks bottle.mikage.to for an anonymous ID and saves it on this Mac.\n"
@@ -680,7 +694,7 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise BottleError("Bottle Receiver is already running.")
+            raise BottleError("Another copy of Hato is already connected.")
         cgi = Cgi()
         if luid is None:
             luid = store.load() or store.create(cgi.new_id)

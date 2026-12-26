@@ -1,5 +1,5 @@
 // SSTP Bottle's protocol: checking scripts, passing them to a ghost, the anonymous ID, and talking to the server.
-// Follows http://bottle.mikage.to/doc/inside/slpp.html (SLPP 2.0). Ported from the Mac version's src/bottle_receiver.py.
+// Follows http://bottle.mikage.to/doc/inside/slpp.html (SLPP 2.0). Ported from the Mac version's src/hato_receiver.py.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -398,7 +398,7 @@ namespace Hato
 
     /// <summary>
     /// An ID file moves your ID to another computer. It holds the ID and nothing else: no log, because messages belong to
-    /// the people who wrote them. The Mac version (src/bottle_receiver.py) reads and writes the same thing.
+    /// the people who wrote them. The Mac version (src/hato_receiver.py) reads and writes the same thing.
     /// </summary>
     static class IdFile
     {

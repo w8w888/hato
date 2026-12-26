@@ -1,6 +1,6 @@
 """Offline tests for the app's working part, against a pretend Bottle and a pretend ghost.
 
-Run: python3 tests/test_bottle_core.py      Nothing leaves this computer.
+Run: python3 tests/test_hato_core.py      Nothing leaves this computer.
 """
 import contextlib
 import fcntl
@@ -20,9 +20,9 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
-import bottle_receiver as b
-import bottle_core as c
-from test_bottle_receiver import LUID, FakeBottle, read_http, serve, sj     # also blocks outside connections
+import hato_receiver as b
+import hato_core as c
+from test_hato_receiver import LUID, FakeBottle, read_http, serve, sj     # also blocks outside connections
 
 ST, SC, RO = "駅前繁華街", "学園街", "更新情報"
 
