@@ -83,7 +83,7 @@ jobs:
           xvfb-run -a $python -B tests/check_linux.py "$PWD/pictures" > window.txt 2>&1 & c=$!
           bad=0; wait $a || bad=1; wait $b || bad=1; wait $c || bad=1
           cat receiver.txt core.txt window.txt
-          grep -hE '^(FAIL|ERROR|AssertionError|Traceback)|Error:' receiver.txt core.txt window.txt | head -8 | sed 's/^/::error::/' || true
+          grep -hE '^(FAIL|ERROR|AssertionError|Traceback)|Error:' receiver.txt core.txt window.txt | grep -v Gtk-WARNING | head -8 | sed 's/^/::error::/' || true
           echo "::notice::$(grep -hE '^Ran ' receiver.txt core.txt | tr '\n' ' ') window: $(grep -c '^ok' window.txt) ok, $(grep -c '^FAIL' window.txt || true) failed"
           exit $bad
       - name: Open the real app
