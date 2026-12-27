@@ -1,11 +1,10 @@
-# Builds and tests every version. A tag such as v1.1 also publishes them together as one release.
+# Runs only for a release: a tag such as v1.1 builds and tests every version and publishes them together.
+# At any other time, run the tests locally.
 # The tests use a pretend Bottle on the same machine, and nothing here connects to the real one.
 name: Build
 on:
   push:
-    branches: ['**']
     tags: ['v*']
-  pull_request:
 permissions:
   contents: read
 jobs:
