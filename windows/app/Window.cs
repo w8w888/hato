@@ -397,7 +397,8 @@ namespace Hato
     class SettingsWindow : Window
     {
         static readonly string[][] plays = { new[] { "all", "Every message" }, new[] { "own", "Only messages written for it" }, new[] { "none", "Nothing (just show them here)" } };
-        public readonly ComboBox Play = new ComboBox { HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 240 };
+        static readonly string[] limits = { "1,900 bytes (normal)", "3,900 bytes", "6,900 bytes" };
+        public readonly ComboBox Play = new ComboBox { HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 240 }, Limit = new ComboBox { HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 240 };
         public readonly WritingBox Flagged = new WritingBox("Flag messages that mention", 92, 92);
         public readonly CheckBox Sound, Notify, Auto, Awake, Persist;
         public readonly Button Wipe, ShowId, CopyId, MoveOut, BringIn;
@@ -419,6 +420,9 @@ namespace Hato
             foreach (var p in plays) Play.Items.Add(p[1]);
             AutomationProperties.SetName(Play, "Your ghost performs");
             Play.SelectionChanged += (o, e) => { if (!showing) { var id = plays[Play.SelectedIndex][0]; Core.Set(x => x.Play = id); } };
+            foreach (var l in limits) Limit.Items.Add(l);
+            AutomationProperties.SetName(Limit, "Longest message");
+            Limit.SelectionChanged += (o, e) => { if (!showing) { var most = Dialogue.Limits[Limit.SelectedIndex]; Core.Set(x => x.Limit = most); } };
             Sound = Tick("Play a sound when one is flagged", (o, on) => o.Sound = on);
             Notify = Tick("Show a notification when one is flagged", (o, on) => o.Notify = on);
             Auto = Tick("Connect when Hato opens", (o, on) => o.AutoConnect = on);
@@ -441,6 +445,7 @@ namespace Hato
                 ((FrameworkElement)e).Gap(0, 18).At(i, 1).In(g);
             };
             row("Your ghost performs:", 6, Play);
+            row("Longest message:", 6, Ui.Stack(false, Limit, Soft("Raise this only if Bottle has raised yours.")));
             row("Flag messages that mention:", 6, Ui.Stack(false, Flagged, Soft("One word or name per line."), Sound.Gap(0, 10), Notify.Gap(0, 8), Soft("To allow or block these, open Windows Settings > System > Notifications.")));
             row("Connection:", 1, Ui.Stack(false, Auto, Awake.Gap(0, 8), Soft("Closing a laptop's lid still puts it to sleep.")));
             row("Log:", 1, Ui.Stack(false, Persist, Soft("Keeps messages on this PC after you quit. When off, new messages are forgotten when you quit; ones already saved stay until you delete the log."), Wipe.Gap(0, 10)));
@@ -496,6 +501,7 @@ namespace Hato
             now = o;
             showing = true;
             Play.SelectedIndex = Math.Max(0, Array.FindIndex(plays, p => p[0] == o.Play));
+            Limit.SelectedIndex = Math.Max(0, Array.IndexOf(Dialogue.Limits, o.Limit));
             Sound.IsChecked = o.Sound; Notify.IsChecked = o.Notify; Auto.IsChecked = o.AutoConnect; Awake.IsChecked = o.Awake; Persist.IsChecked = o.Persist;
             if (!Flagged.IsKeyboardFocused) Flagged.Written = string.Join("\n", o.Watch);
             showing = false;
@@ -851,10 +857,11 @@ namespace Hato
         {
             Later(() =>
             {
-                bool first = Options == null;
+                bool first = Options == null, limit = !first && Options.Limit != o.Limit;
                 Options = o;
                 Settings.Show(o);
                 if (first) { if (o.Draft != null) Compose.Restore(o.Draft); Compose.Check(); }
+                else if (limit) Compose.Check();
                 Changed();
             });
         }

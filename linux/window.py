@@ -6,6 +6,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from views import CSS, MessageList, TextBox, bubbles, button, detail, label, real_site, row, title
 
 VIEWS = [("all", "All", "view-list-symbolic"), ("watch", "Flagged", "emblem-important-symbolic"), ("sent", "Sent by You", "mail-send-symbolic")]
+LIMITS = [(1900, "1,900 bytes (normal)"), (3900, "3,900 bytes"), (6900, "6,900 bytes")]
 PLAYS = [("all", "Every message"), ("own", "Only messages written for it"), ("none", "Nothing (just show them here)")]
 
 
@@ -414,7 +415,9 @@ class Settings(Adw.PreferencesDialog):
             return r
         self.play = Adw.ComboRow(title="Your ghost performs", use_subtitle=True, model=Gtk.StringList.new([x[1] for x in PLAYS]))
         self.play.connect("notify::selected", lambda r, _: self.quiet or self.core("settings", data={"play": PLAYS[r.get_selected()][0]}))
-        group("", "", self.play)
+        self.limit = Adw.ComboRow(title="Longest message", subtitle="Raise this only if Bottle has raised yours.", model=Gtk.StringList.new([x[1] for x in LIMITS]))
+        self.limit.connect("notify::selected", lambda r, _: self.quiet or self.core("settings", data={"limit": LIMITS[r.get_selected()][0]}))
+        group("", "", self.play, self.limit)
         self.words = TextBox("Flag messages that mention", 92, 92)
         self.words.connect("left", lambda _: self.save_words())
         group("Flag messages that mention", "One word or name per line.", self.words)
@@ -461,6 +464,7 @@ class Settings(Adw.PreferencesDialog):
     def update(self, s):
         self.now, self.quiet = dict(s), True
         self.play.set_selected(next((i for i, x in enumerate(PLAYS) if x[0] == s.get("play")), 0))
+        self.limit.set_selected(next((i for i, x in enumerate(LIMITS) if x[0] == s.get("limit")), 0))
         for key, r in self.ticks.items():
             r.set_active(s.get(key) is not False)
         if not self.words.view.has_focus():
@@ -750,11 +754,13 @@ class Window(Adw.ApplicationWindow):
                         c["wanted"] = self.ticking[c["name"]]       # sent before the click, so the click wins
             self.draw_channels()
         elif what == "settings":
-            first, self.options = not self.options, e["data"]
+            first, limit = not self.options, self.options.get("limit")
+            self.options = e["data"]
             self.settings.update(self.options)
             if first:
                 if isinstance(self.options.get("draft"), dict):
                     self.compose.restore(self.options["draft"])
+            if first or limit != self.options.get("limit"):
                 self.compose.check()
         elif what == "page":
             if e["seq"] and e["seq"] != self.seq:

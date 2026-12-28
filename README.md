@@ -80,18 +80,21 @@ flowchart LR
 - **What's in a message.** It's a short script in **SakuraScript**: words, plus tags for poses and pauses. Bottle allows only a small, harmless set of tags. Hato checks them when you send and again when you receive.
 - **Reaching the ghost.** Hato passes the script to the ghost program on your own computer, using **SSTP** (*Sakura Script Transfer Protocol*).
 - **How ghosts listen.** The ghost itself doesn't. The ghost program waits on port 9801, performs what arrives, and answers with a code. If it says it's busy, Hato tries again every 5 seconds for about 5 minutes.
+- **Is it peer to peer?** No. Everyone connects to Bottle's server, which passes messages along. Bottle sees your IP address, but other users don't, and nobody connects to your computer.
 - **What isn't protected.** Nothing between you and Bottle is encrypted, so use a network you trust.
 
 **[How messages travel](PROTOCOL.md)** explains all of this in detail:
 
 | To learn about | Read |
 |---|---|
+| What you're connecting to, what it learns about you, and what it asks in return | [What you're connecting to](PROTOCOL.md#what-youre-connecting-to) |
 | Bottle's parts, and why there are two connections | [How SSTP Bottle is set up](PROTOCOL.md#how-sstp-bottle-is-set-up) |
 | What the private ID is for | [Your ID](PROTOCOL.md#your-id) |
 | Every command Bottle sends or accepts, with examples | [Receiving](PROTOCOL.md#receiving-the-slpp-connection) and [Sending](PROTOCOL.md#sending-the-command-address) |
 | The allowed tags | [What a message may contain](PROTOCOL.md#what-a-message-may-contain) |
 | SSTP's methods and answer codes, with an example to try on your own ghost | [SSTP: talking to the ghost](PROTOCOL.md#sstp-talking-to-the-ghost) |
 | Port 9801, events, and how SSP, Utatane and ninix-kagari differ | [How ghosts listen](PROTOCOL.md#how-ghosts-listen) |
+| Making sure only your own computer can reach your ghost | [Keeping port 9801 private](PROTOCOL.md#keeping-port-9801-private) |
 | Each step from Bottle to your ghost | [What Hato does in between](PROTOCOL.md#what-hato-does-in-between) |
 | Who can see what | [Privacy and security](PROTOCOL.md#privacy-and-security) |
 | What Bottle asks of other clients | [Writing your own client](PROTOCOL.md#writing-your-own-client) |
@@ -113,7 +116,7 @@ The app says who it is in every request. It reconnects slowly (1 minute, rising 
 - An identical message to the same channel is refused for 5 minutes.
 - Read-only channels, channels you haven't joined and closed channels are refused.
 - Emoji and other characters outside Windows Shift_JIS can't be sent.
-- Hato's own length limit is 5,000 bytes. Bottle's is 1,900 for most people, and it refuses anything longer.
+- Hato's length limit is the same as Bottle's: 1,900 bytes, or 3,900 or 6,900 for people Bottle has raised, who can choose that in Settings.
 
 ## Your data
 
@@ -125,7 +128,7 @@ Messages come from strangers, over a connection Bottle doesn't encrypt, so anyon
 
 - Only the tags Bottle allows reach the ghost. Anything else is shown but not performed.
 - Messages are drawn as plain text. Links open only after you confirm the real site.
-- The app doesn't listen on the network.
+- The app doesn't listen on the network. Your ghost program does, normally for this computer only, but **ninix-kagari** lets other computers on your network connect too. [See how to block that](PROTOCOL.md#keeping-port-9801-private).
 
 ## Files
 

@@ -223,7 +223,11 @@ class Scripts(unittest.TestCase):
         self.assertEqual(self.ok(r"\t\h100%です%username\e"), r"\t\h100\%です%username\e")
         self.assertEqual(self.ok(self.ok(r"\h5%")), r"\h5\%\e")
         self.assertIn("😀", c.check_script("\\hあ😀")[1][0])
-        self.assertTrue(c.check_script("\\h" + "あ" * 2500)[1])
+        script = r"\t\h" + "あ" * 947 + r"\e"        # exactly 1900 bytes
+        self.assertEqual(c.check_script(script)[1], [])
+        self.assertIn("1901 bytes. Bottle's limit is 1900.", c.check_script(script[:-2] + r"a\e")[1][0])
+        self.assertEqual(c.check_script(script[:-2] + r"a\e", 3900)[1], [])
+        self.assertTrue(c.check_script("\\h" + "あ" * 3450, 6900)[1])
         self.assertTrue(c.check_script("\\h" + "あ" * 500)[2])
         for s in ("", r"\t\h\s[0]\e", "  "):
             self.assertTrue(c.check_script(s)[1], s)
@@ -262,7 +266,7 @@ class Sending(Base):
 
     def test_blocked_before_leaving(self):
         self.online(ST, RO)
-        for kw in ({"script": r"\h\![open,x]\e"}, {"script": ""}, {"channel": SC}, {"channel": RO}, {"channel": "ない"},
+        for kw in ({"script": r"\h\![open,x]\e"}, {"script": ""}, {"script": "あ" * 1200}, {"channel": SC}, {"channel": RO}, {"channel": "ない"},
                    {"channel": ST + "\r\nCommand: x"}, {"ghost": "😀"}):
             self.assertFalse(self.post(**kw)["ok"], kw)
         self.assertEqual(self.server.sent(), [])
@@ -743,6 +747,21 @@ class Saved(Base):
         self.dir.mkdir()
         d = c.Settings(self.dir).data
         self.assertEqual((d["watch"], d["persist"], d["notify"]), ([], True, True))
+
+    def test_length_limit(self):
+        """Bottle's normal limit holds until it's raised in Settings, for checking and for sending."""
+        a, long = self.app(), "あ" * 1200
+        self.assertEqual(a.settings.data["limit"], 1900)
+        a.command({"do": "check", "script": long, "seq": 1})
+        for bad in (1901, 5000, "3900", None, True, [3900]):
+            a.command({"do": "settings", "data": {"limit": bad}})
+            self.assertEqual(a.settings.data["limit"], 1900, bad)
+        a.command({"do": "settings", "data": {"limit": 3900}})
+        a.command({"do": "check", "script": long, "seq": 2})
+        self.assertEqual(c.Settings(self.dir).data["limit"], 3900)
+        first, second = [self.win.wait("checked", lambda e, n=n: e["seq"] == n) for n in (1, 2)]
+        self.assertIn("too long", first["problems"][0])
+        self.assertEqual(second["problems"], [])
 
     def test_persistent_logs_off(self):
         a = self.app()

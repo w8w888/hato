@@ -222,6 +222,9 @@ namespace Hato
                 Away(settings); settings.Show();
                 Press(settings.Persist); settings.Play.SelectedIndex = 1;
                 Until("settings saved", () => ui.Options.Play == "own");
+                Until("Bottle's normal length limit is the start", () => settings.Limit.SelectedIndex == 0 && ui.Options.Limit == 1900);
+                settings.Limit.SelectedIndex = 1;
+                Until("a raised length limit is saved", () => ui.Options.Limit == 3900);
                 Until("persistent logs off, messages still shown", () => !ui.Options.Persist && cards().Count == 4);
                 settings.Flagged.Text = "手紙\r\n\r\n こたつ "; settings.SaveWords();
                 Until("flagged words saved", () => ui.Options.Watch.SequenceEqual(new[] { "手紙", "こたつ" }));

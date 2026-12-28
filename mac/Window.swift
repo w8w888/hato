@@ -449,7 +449,7 @@ final class Compose: NSViewController, NSComboBoxDelegate {
 
 /// Changes take effect right away, as in other Mac apps.
 final class SettingsWindow: NSWindow, NSWindowDelegate {
-    let play = NSPopUpButton(), words = TextBox("Flag messages that mention", least: 92, most: 92)
+    let play = NSPopUpButton(), limit = NSPopUpButton(), words = TextBox("Flag messages that mention", least: 92, most: 92)
     private(set) var ticks: [String: NSButton] = [:]
     lazy var wipe = Button("Delete the Log…") { [weak self] in self?.wiping() }
     lazy var showID = Button("Show") { [weak self] in self?.toggleID() }
@@ -460,6 +460,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     var core: (String, Dict) -> Void = { _, _ in }, wiping: () -> Void = {}, exporting: () -> Void = {}, importing: () -> Void = {}
     private var now: Dict = [:], shownID = "", askedForID = false
     static let plays = [("all", "Every message"), ("own", "Only messages written for it"), ("none", "Nothing (just show them here)")]
+    static let limits = [(1900, "1,900 bytes (normal)"), (3900, "3,900 bytes"), (6900, "6,900 bytes")]
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 520, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -469,6 +470,9 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         play.addItems(withTitles: SettingsWindow.plays.map { $0.1 })
         play.target = self; play.action = #selector(played)
         play.setAccessibilityLabel("Your ghost performs")
+        limit.addItems(withTitles: SettingsWindow.limits.map { $0.1 })
+        limit.target = self; limit.action = #selector(limited)
+        limit.setAccessibilityLabel("Longest message")
         words.ended = { [weak self] in self?.saveWords() }
         func tick(_ key: String, _ s: String) -> NSButton {
             let b = NSButton(checkboxWithTitle: s, target: self, action: #selector(ticked(_:)))
@@ -488,6 +492,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         mine.setCustomSpacing(12, after: mine.arrangedSubviews[2])
         let grid = NSGridView(views: [
             [label("Your ghost performs:"), play],
+            [label("Longest message:"), stack(.vertical, [limit, soft("Raise this only if Bottle has raised yours.")], gap: 4)],
             [label("Flag messages that mention:"), stack(.vertical, [words, soft("One word or name per line.")], gap: 4)],
             [NSGridCell.emptyContentView, stack(.vertical, [tick("sound", "Play a sound when one is flagged"), tick("notify", "Show a notification when one is flagged"),
                                                             soft("macOS asks you to allow these the first time. You can change it later in System Settings, under Notifications.")], gap: 6)],
@@ -498,9 +503,9 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 16
         grid.columnSpacing = 10
-        grid.row(at: 1).rowAlignment = .none
-        grid.row(at: 1).yPlacement = .top
-        grid.row(at: 2).topPadding = -8
+        grid.row(at: 2).rowAlignment = .none
+        grid.row(at: 2).yPlacement = .top
+        grid.row(at: 3).topPadding = -8
         words.widthAnchor.constraint(equalToConstant: 320).isActive = true
         let box = NSView()
         pinned(grid, in: box, NSEdgeInsets(top: 22, left: 24, bottom: 24, right: 24))
@@ -533,10 +538,12 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     func show(_ s: Dict) {
         now = s
         play.selectItem(at: SettingsWindow.plays.firstIndex { $0.0 == s["play"] as? String } ?? 0)
+        limit.selectItem(at: SettingsWindow.limits.firstIndex { $0.0 == s["limit"] as? Int } ?? 0)
         for (k, b) in ticks { b.state = s[k] as? Bool ?? true ? .on : .off }
         if firstResponder !== words.text { words.string = (s["watch"] as? [String] ?? []).joined(separator: "\n") }
     }
     @objc private func played() { core("settings", ["data": ["play": SettingsWindow.plays[play.indexOfSelectedItem].0]]) }
+    @objc private func limited() { core("settings", ["data": ["limit": SettingsWindow.limits[limit.indexOfSelectedItem].0]]) }
     @objc private func ticked(_ b: NSButton) { core("settings", ["data": [b.identifier!.rawValue: b.state == .on]]) }
     func saveWords() {
         let new = words.string.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -768,10 +775,11 @@ final class Interface: NSObject, NSToolbarDelegate {
             }
             drawChannels()
         case "settings":
-            let first = options.isEmpty
+            let first = options.isEmpty, limit = options["limit"] as? Int
             options = e["data"] as? Dict ?? [:]
             settings.show(options)
             if first { if let d = options["draft"] as? Dict { compose.restore(d) }; compose.check() }
+            else if limit != options["limit"] as? Int { compose.check() }
         case "page":
             if let s = e["seq"] as? Int, s != 0, s != seq { return }
             let new = (e["items"] as? [Dict] ?? []).compactMap { Message($0) }, older = e["before"] is Int

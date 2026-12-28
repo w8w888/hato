@@ -5,6 +5,7 @@ This explains how a message written by a stranger ends up being spoken by the gh
 It's for anyone curious, and for anyone writing their own client. You don't need any of it to use Hato; for that, read the [manual](MANUAL.md).
 
 - [The short version](#the-short-version)
+- [What you're connecting to](#what-youre-connecting-to)
 - [Words used here](#words-used-here)
 - [How SSTP Bottle is set up](#how-sstp-bottle-is-set-up)
 - [Your ID](#your-id)
@@ -38,6 +39,49 @@ flowchart LR
 
 Despite its name, SSTP Bottle never speaks SSTP over the internet. SSTP is only the last step, inside your computer. Bottle never connects to your ghost, and your ghost program never connects to Bottle.
 
+## What you're connecting to
+
+**It's a server, not peer to peer.** Everyone connects to Bottle, and Bottle passes messages along. Your computer never connects to another user's, and theirs never connect to yours.
+
+```mermaid
+flowchart TD
+    A["Person A"] <--> S(("SSTP Bottle"))
+    B["Person B"] <--> S
+    C["You"] <--> S
+    D["Person C"] <--> S
+```
+
+| | Peer to peer | SSTP Bottle |
+|---|---|---|
+| Who you connect to | Other users, directly | One server |
+| Who learns your IP address | The people you connect to | Bottle, but not other users |
+| Does your computer accept connections? | Usually | No |
+| If the middle goes down | It can often carry on | Everything stops until it's back |
+| Who you have to trust | Everyone you connect to | Whoever runs the server, and the network in between |
+
+### What happens on the network
+
+1. **Your computer looks up the name** `bottle.mikage.to`, as a browser does for any website, and gets the server's address.
+2. **Hato makes the connections, always outward.** One stays open for receiving. The others last a moment each, when you list channels, join, send or vote. Nothing connects in to you, so you don't need to open a port or change your router.
+3. **Bottle answers on the connections you opened.** Your router allows that because you started them. Closing Hato closes them.
+4. **The last step never leaves your computer.** Hato passes messages to your ghost program over an internal address, `127.0.0.1`, which always means "this same computer".
+
+### It goes both ways
+
+Connecting to a service means trusting it a little, and it trusts you a little too.
+
+| What you should know about Bottle | What Bottle needs from you |
+|---|---|
+| It sees your IP address, as every website you visit does. | Its address is public so that clients can find it. That isn't an invitation to scan, test or overload it. |
+| It says it uses your ID to keep internal records of who sent what. | Keep one ID, and keep it private. |
+| It publishes every message in a public log, without saying who wrote it. | Leave messages where their authors put them, and don't republish the logs. |
+| It doesn't show other people your IP address or your ID. | Don't try to work out who other people are, or who runs the server. |
+| Its connection isn't encrypted, so it can't prove that it's really Bottle, and others on the network path can read it. | Connect slowly, one connection at a time, and stop if it isn't answering. |
+
+Some things can't be seen from outside. The pages this guide is based on don't say how long Bottle keeps IP addresses or its internal records. If that matters to you, find out before you connect.
+
+This guide leaves out who runs the server, where it is, and what it runs on. You don't need any of that to decide whether to use it, and sharing it could put the people behind it at risk.
+
 ## Words used here
 
 | Word | Meaning |
@@ -54,7 +98,7 @@ Despite its name, SSTP Bottle never speaks SSTP over the internet. SSTP is only 
 
 ## How SSTP Bottle is set up
 
-SSTP Bottle has run since 2001. This page deliberately says nothing about who runs it or where the server is. What matters to a client is that one address, `bottle.mikage.to`, offers three things:
+SSTP Bottle has run since 2001. One address, `bottle.mikage.to`, offers three things:
 
 | Part | Address | What it's for |
 |---|---|---|
@@ -329,14 +373,36 @@ SSTP can also arrive in other ways, which Hato doesn't use:
 
 ### The three programs Hato is meant for
 
+These are separate programs by other people. Hato doesn't include or install them.
+
 | | [SSP](http://ssp.shillest.net/) | [Utatane](https://github.com/opera7133/Utatane) | [ninix-kagari](https://github.com/Tatakinov/ninix-kagari) |
 |---|---|---|---|
 | Runs on | Windows | Mac | Linux |
+| What it is | A ghost program for Windows | A ghost program for Mac | A free, open-source program, continuing one from the early 2000s called ninix |
 | Port | 9801, and 9821 | 9801 | 9801 |
-| Who can connect | This computer only, unless you change its settings | This computer only | **Any computer that can reach yours**, with fewer tags allowed |
+| Who can connect | This computer only, unless you change its settings | This computer only | **Any computer on your network**. See [below](#keeping-port-9801-private). |
 | Tested with Hato | Yes | Yes | Not yet, only its code was read |
 
-**If you use ninix-kagari**, let your firewall block port 9801 from outside. Its code, as of December 15, 2026, opens the port on every network connection.
+### Keeping port 9801 private
+
+An open port isn't dangerous by itself. What matters is **who can reach it**. A program can open a port for this computer only (`127.0.0.1`), or for every network the computer is on.
+
+- **Hato opens no ports**, so it adds nothing for others to connect to.
+- **SSP and Utatane** open 9801 for this computer only. SSP lets you change that, and it's best not to.
+- **ninix-kagari** opens it for every network, as of its code from December 15, 2026, and has no setting to change that. Someone on the same Wi-Fi could make your ghost say things or ask it questions. A home router normally stops people elsewhere on the internet.
+
+To check, open your ghost program and run one of these:
+
+- **Windows** (Command Prompt): `netstat -an | findstr :9801`
+- **Mac:** `lsof -nP -iTCP:9801 -sTCP:LISTEN`
+- **Linux:** `ss -ltn 'sport = :9801'`
+
+`127.0.0.1:9801` is private. `0.0.0.0:9801`, `*:9801` or `[::]:9801` is open to your network.
+
+If it's open, block it with your firewall. Hato can't do this for you, because the port belongs to the ghost program. Your ghost still receives messages, because those come from inside your computer.
+
+- **Ubuntu, Debian and others with `ufw`:** `sudo ufw deny 9801/tcp`. This only works while `ufw` is on, which `sudo ufw status` tells you. Turning it on also blocks other incoming connections, such as remote logins.
+- **Fedora and others with `firewalld`:** `sudo firewall-cmd --permanent --add-rich-rule='rule port port="9801" protocol="tcp" drop'`, then `sudo firewall-cmd --reload`.
 
 Some differences Hato allows for:
 
@@ -359,7 +425,7 @@ From Bottle to your ghost, in order:
 
 When you send, it checks the tags, characters and length first, shows you a preview, and asks. Then it posts the message **once**. If the answer never comes, it can't know whether Bottle got it, so it says so and doesn't try again by itself. Your own message then comes back to you over SLPP like everyone else's, and Hato matches it to the copy in your log.
 
-Hato's own length limit is 5,000 bytes, which is higher than the 1,900 most people have. Bottle has the last word, and Hato shows its reason if it refuses.
+Hato's length limit matches Bottle's: 1,900 bytes, or 3,900 or 6,900 if Bottle has raised yours and you've chosen that in Settings. Bottle has the last word, and Hato shows its reason if it refuses.
 
 If the connection drops, Hato waits 1 minute, then 2, 4, 8 and 15, with a few random seconds added so that everyone doesn't come back at once. It stops after 8 failed retries in a row.
 
@@ -367,13 +433,13 @@ If the connection drops, Hato waits 1 minute, then 2, 4, 8 and 15, with a few ra
 
 **What other people can see:** your message, the channel, the time and the ghost you wrote it for. They can't see who sent it, or who received it. Messages also go into Bottle's public log, and can't be taken back.
 
-**What Bottle can see:** as with any internet service, your IP address, along with your ID and which messages it sent.
+**What Bottle can see:** as with any internet service, your IP address, along with your ID, the name of your client, when you're connected, and what you send. See [It goes both ways](#it-goes-both-ways).
 
 **What anyone on the network path can see:** everything. Neither connection is encrypted, so someone on the same public Wi-Fi could read messages, copy your ID, or change what you receive. A client can't fix that, so use a network you trust.
 
 **What a message can do to your computer:** make your ghost talk. A client must treat every message as untrusted, even one that seems to come from Bottle, because it could have been changed on the way. That's why Hato checks tags when it receives messages, not only when it sends them.
 
-**What Hato opens:** outgoing connections to Bottle on ports 80 and 9871, and to your own computer on port 9801. It doesn't accept connections from anywhere.
+**What Hato opens:** outgoing connections to Bottle on ports 80 and 9871, and to your own computer on port 9801. It opens no ports and accepts no connections.
 
 ## Writing your own client
 

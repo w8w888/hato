@@ -301,6 +301,7 @@ namespace Hato
         public List<string> Channels = new List<string>();  // rejoined at the next start
         public bool AutoConnect = true;
         public string Play = "all";                         // which messages the ghost performs: all, own (written for it), none
+        public int Limit = Dialogue.Limits[0];              // the longest message Bottle takes from you, one of Dialogue.Limits
         public bool Awake = true;                           // keep the PC awake while connected
         public List<string> Watch = new List<string>();     // words that flag a message
         public bool Sound = true, Notify = true;
@@ -330,6 +331,7 @@ namespace Hato
                 o.Channels = Tidy(o.Channels);
                 o.Watch = Tidy(o.Watch);
                 if (!Plays.Contains(o.Play)) o.Play = "all";
+                if (!Dialogue.Limits.Contains(o.Limit)) o.Limit = Dialogue.Limits[0];
                 Now = o;
                 var temp = file + ".new";
                 File.WriteAllText(temp, Write(o), new UTF8Encoding(false));
@@ -352,6 +354,7 @@ namespace Hato
             o.AutoConnect = flag("autoconnect", true); o.Awake = flag("awake", true); o.Sound = flag("sound", true); o.Notify = flag("notify", true); o.Persist = flag("persist", true);
             object x1;
             if (d.TryGetValue("play", out x1) && Plays.Contains(x1 as string)) o.Play = (string)x1;
+            if (d.TryGetValue("limit", out x1) && x1 is int && Dialogue.Limits.Contains((int)x1)) o.Limit = (int)x1;
             if (d.TryGetValue("draft", out x1) && x1 is IDictionary<string, object>)
             {
                 var r = (IDictionary<string, object>)x1;
@@ -381,7 +384,7 @@ namespace Hato
                 draft = d;
             }
             return new JavaScriptSerializer { MaxJsonLength = 10000000 }.Serialize(new Dictionary<string, object> {
-                { "channels", o.Channels }, { "autoconnect", o.AutoConnect }, { "play", o.Play }, { "awake", o.Awake }, { "watch", o.Watch },
+                { "channels", o.Channels }, { "autoconnect", o.AutoConnect }, { "limit", o.Limit }, { "play", o.Play }, { "awake", o.Awake }, { "watch", o.Watch },
                 { "sound", o.Sound }, { "notify", o.Notify }, { "persist", o.Persist }, { "draft", draft } });
         }
     }

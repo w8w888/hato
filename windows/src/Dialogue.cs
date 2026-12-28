@@ -28,7 +28,8 @@ namespace Hato
 
     static class Dialogue
     {
-        const int MaxBytes = 5000;          // our own cap; a few archived messages reach 8000, but 99% are under 750
+        /// <summary>The longest message Bottle takes, in bytes: normally the first, and more for people it has raised. It has no command that says which.</summary>
+        public static readonly int[] Limits = { 1900, 3900, 6900 };
         const int LongBytes = 750;
         public const int MaxRows = 100;     // more speech bubbles than this are shown as one long one
         static readonly RegexOptions Plain = RegexOptions.CultureInvariant;
@@ -121,7 +122,8 @@ namespace Hato
         }
 
         /// <summary>Checks a script before it's sent. Bottle requires clients to block tags it doesn't allow.</summary>
-        public static Checked Check(string script)
+        public static Checked Check(string script) { return Check(script, Limits[0]); }
+        public static Checked Check(string script, int limit)
         {
             var done = new Checked();
             var problems = done.Problems;
@@ -173,7 +175,7 @@ namespace Hato
             if (problems.Count == 0 && urls == 0 && ToRows(script).Count == 0) problems.Add("There's nothing to say yet.");
             script = Script.WithEnd(script);
             done.Bytes = Text.Sjis.GetByteCount(script);
-            if (done.Bytes > MaxBytes) problems.Add("It's too long: " + done.Bytes + " bytes. The limit is " + MaxBytes + ".");
+            if (done.Bytes > limit) problems.Add("It's too long: " + done.Bytes + " bytes. Bottle's limit is " + limit + ".");
             else if (done.Bytes > LongBytes) done.Warnings.Add("It's long. Most messages are much shorter.");
             if (!script.StartsWith(@"\t", StringComparison.Ordinal)) done.Warnings.Add(@"Bottle suggests starting with \t, so other events don't interrupt it.");
             done.Script = script;

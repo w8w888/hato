@@ -127,6 +127,9 @@ import AppKit
         press(ui.settings.ticks["persist"]!)
         ui.settings.play.selectItem(at: 1); ui.settings.play.sendAction(ui.settings.play.action, to: ui.settings.play.target)
         await until("settings saved") { ui.options["play"] as? String == "own" }
+        await until("Bottle's normal length limit is the start") { ui.settings.limit.indexOfSelectedItem == 0 && ui.options["limit"] as? Int == 1900 }
+        ui.settings.limit.selectItem(at: 1); ui.settings.limit.sendAction(ui.settings.limit.action, to: ui.settings.limit.target)
+        await until("a raised length limit is saved") { ui.options["limit"] as? Int == 3900 }
         await until("persistent logs off, messages still shown") { ui.options["persist"] as? Bool == false && cards().count == 5 }
         type("手紙\n\n こたつ ", ui.settings.words); ui.settings.saveWords()
         await until("flagged words saved") { ui.options["watch"] as? [String] == ["手紙", "こたつ"] }

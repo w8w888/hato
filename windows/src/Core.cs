@@ -578,7 +578,7 @@ namespace Hato
         }
 
         static string Written(Draft d) { return d.Scripting ? d.Script : Dialogue.ToScript(d.Rows); }
-        public void Check(Draft d, int seq) { commands.Add(() => { var c = Dialogue.Check(Written(d)); c.Seq = seq; News.Checked(c); }); }
+        public void Check(Draft d, int seq) { commands.Add(() => { var c = Dialogue.Check(Written(d), Settings.Now.Limit); c.Seq = seq; News.Checked(c); }); }
         public void ToRows(string script) { commands.Add(() => News.Rows(Dialogue.ToRows(script), Script.NotInRows(script))); }
 
         /// <summary>Has the ghost on this PC perform the draft. Nothing is sent.</summary>
@@ -586,7 +586,7 @@ namespace Hato
         {
             commands.Add(() =>
             {
-                var c = Dialogue.Check(Written(d));
+                var c = Dialogue.Check(Written(d), Settings.Now.Limit);
                 if (c.Problems.Count > 0) throw new BottleError(c.Problems[0]);
                 var ready = Script.Prepare(c.Script);
                 if (ready.Script == null) throw new BottleError("Can't play it: " + Text.Clean(ready.Problem));
@@ -617,7 +617,7 @@ namespace Hato
             Action<bool, string, bool> done = (ok, text, unsure) => { answered = true; News.Posted(ok, Text.Clean(text), unsure); };
             try
             {
-                var c = Dialogue.Check(draft);
+                var c = Dialogue.Check(draft, Settings.Now.Limit);
                 ghost = Dialogue.ForWindows(Text.Clean(ghost)).Trim();
                 if (c.Problems.Count > 0) { done(false, c.Problems[0], false); return; }
                 if (!Text.Fits(ghost)) { done(false, "Bottle can't carry that ghost name.", false); return; }

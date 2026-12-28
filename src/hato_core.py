@@ -25,7 +25,7 @@ from hato_receiver import BottleError, Disconnected, Quiet, clean, first
 HERE = Path(__file__).resolve().parent
 VERSION = next(p for p in (HERE / "VERSION", HERE.parent / "VERSION") if p.exists()).read_text().strip()    # in the app; in the repository
 AGENT = "Hato for %s ver %s (unofficial; %s)" % ("Mac" if b.MAC else "Linux", VERSION, b.SYSTEM)
-MAX_BYTES = 5000            # our own cap; a few archived messages reach 8000, but 99% are under 750
+LIMITS = (1900, 3900, 6900) # the longest message Bottle takes, in bytes: normally the first, and more for people it has raised. It has no command that says which
 LONG_BYTES = 750
 SAME_AGAIN = 5 * 60         # an identical message is refused for this long
 PAGE = 100
@@ -35,6 +35,7 @@ ASLEEP = "%s was asleep" % ("the Mac" if b.MAC else "the computer")
 DEFAULTS = {
     "channels": [],         # rejoined at the next start
     "autoconnect": True,
+    "limit": LIMITS[0],     # the longest message Bottle takes from you, one of LIMITS
     "play": "all",          # which messages the ghost performs: all, own (written for it), none
     "awake": True,          # the window keeps the computer awake while connected
     "watch": [],            # words that flag a message
@@ -142,7 +143,7 @@ def not_in_rows(script):
     return list(dict.fromkeys(t for t in tags if t in ("\\URL", "\\_s", "\\_q", "\\c") or t[0] == "%"))
 
 
-def check_script(script):
+def check_script(script, limit=LIMITS[0]):
     """Check a script before it's sent. Bottle requires clients to block tags it doesn't allow.
 
     Returns (script ready to send, problems, warnings). Any problem means it can't be sent.
@@ -194,8 +195,8 @@ def check_script(script):
     if not re.search(r"(?<!\\)(?:\\\\)*\\e", script):
         script += "\\e"
     size = len(script.encode(b.ENC, "replace"))
-    if size > MAX_BYTES:
-        problems.append("It's too long: %d bytes. The limit is %d." % (size, MAX_BYTES))
+    if size > limit:
+        problems.append("It's too long: %d bytes. Bottle's limit is %d." % (size, limit))
     elif size > LONG_BYTES:
         warnings.append("It's long. Most messages are much shorter.")
     if not script.startswith("\\t"):
@@ -233,6 +234,8 @@ class Settings:
                 self.data[k] = list(dict.fromkeys(str(x).strip() for x in v if str(x).strip()))[:200]
             elif k in ("autoconnect", "awake", "sound", "notify", "persist") and isinstance(v, bool):
                 self.data[k] = v
+            elif k == "limit" and v in LIMITS:
+                self.data[k] = int(v)
             elif k == "play" and v in ("all", "own", "none"):
                 self.data[k] = v
             elif k == "draft" and (v is None or isinstance(v, dict)):
@@ -978,7 +981,7 @@ class App:
         return from_rows(rows) if rows is not None else str(script or "")
 
     def do_check(self, rows=None, script=None, seq=0):
-        ready, problems, warnings = check_script(self._draft(rows, script))
+        ready, problems, warnings = check_script(self._draft(rows, script), self.settings.data["limit"])
         self.emit("checked", seq=seq, script=ready, problems=problems, warnings=warnings,
                   bytes=len(ready.encode(b.ENC, "replace")), rows=to_rows(ready))
 
@@ -986,7 +989,7 @@ class App:
         self.emit("rows", rows=to_rows(script), lost=not_in_rows(script))
 
     def do_try(self, rows=None, script=None, ghost=""):
-        ready, problems, _ = check_script(self._draft(rows, script))
+        ready, problems, _ = check_script(self._draft(rows, script), self.settings.data["limit"])
         if problems:
             raise BottleError(problems[0])
         ready = b.prepare_script(ready)[0]
@@ -1012,7 +1015,7 @@ class App:
         def done(ok, text, unsure=False):
             self.emit("posted", ok=ok, text=clean(text), unsure=unsure)
 
-        script, problems, _ = check_script(draft)
+        script, problems, _ = check_script(draft, self.settings.data["limit"])
         ghost = for_windows(clean(ghost)).strip()
         if problems:
             return done(False, problems[0])

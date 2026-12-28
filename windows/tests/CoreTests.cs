@@ -130,7 +130,9 @@ namespace Hato
         static void Percent_emoji_length_empty()
         {
             Same(Ok(@"\t\h100%です%username\e"), @"\t\h100\%です%username\e"); Same(Ok(Ok(@"\h5%")), @"\h5\%\e");
-            True(Dialogue.Check("\\hあ😀").Problems[0].Contains("😀")); True(Dialogue.Check("\\h" + new string('あ', 2500)).Problems.Count > 0); True(Dialogue.Check("\\h" + new string('あ', 500)).Warnings.Count > 0);
+            True(Dialogue.Check("\\hあ😀").Problems[0].Contains("😀")); var most = @"\t\h" + new string('あ', 947);         // exactly 1900 bytes with \e
+            Same(string.Join("", Dialogue.Check(most + @"\e").Problems), ""); True(Dialogue.Check(most + @"a\e").Problems[0].Contains("1901 bytes. Bottle's limit is 1900."));
+            Same(string.Join("", Dialogue.Check(most + @"a\e", 3900).Problems), ""); True(Dialogue.Check("\\h" + new string('あ', 3450), 6900).Problems.Count > 0); True(Dialogue.Check("\\h" + new string('あ', 500)).Warnings.Count > 0);
             foreach (var s in new[] { "", @"\t\h\s[0]\e", "  " }) True(Dialogue.Check(s).Problems.Count > 0, s);
             Same(Text.Sjis.GetString(Text.Sjis.GetBytes(Ok("\\h〜−"))), "\\h～－\\e");
             Dialogue.Check("\\h\ud800x"); Dialogue.Folded("\udc00\ufffe");      // half characters mustn't stop anything
@@ -676,7 +678,10 @@ namespace Hato
             using (var r = new Rig())
             {
                 foreach (var bad in new[] { "{", "[]", "", "nonsense", "{\"play\": [1], \"channels\": 5, \"draft\": 3}", "{\"play\": \"bogus\", \"draft\": {\"rows\": [1, {\"who\": \"x\"}]}}" })
-                { File.WriteAllText(r.Dir + @"\settings.json", bad); var o = new Settings(r.Dir).Now; Same(o.Play + o.Watch.Count + o.Persist + o.Notify, "all0TrueTrue", bad); }
+                { File.WriteAllText(r.Dir + @"\settings.json", bad); var o = new Settings(r.Dir).Now; Same(o.Play + o.Watch.Count + o.Persist + o.Notify + o.Limit, "all0TrueTrue1900", bad); }
+                foreach (var odd in new[] { "5000", "\"3900\"", "true", "[3900]", "3900.5", "null" })
+                { File.WriteAllText(r.Dir + @"\settings.json", "{\"limit\": " + odd + "}"); Same(new Settings(r.Dir).Now.Limit + "", "1900", odd); }
+                Same(new Settings(r.Dir).Change(o => o.Limit = 5000).Limit + "", "1900"); new Settings(r.Dir).Change(o => o.Limit = 6900); Same(new Settings(r.Dir).Now.Limit + "", "6900");
                 var d = new Draft { Rows = { new Line(1, 11, "やあ\n\"") }, Ghost = "なる", Channel = ST }; new Settings(r.Dir).Change(o => { o.Draft = d; o.Watch = new List<string> { " 手紙 ", "", "手紙" }; });
                 var back = new Settings(r.Dir).Now; Same(Show(back.Draft.Rows) + back.Draft.Ghost + back.Draft.Channel + string.Join(",", back.Watch), "1,11,やあ\n\"なる" + ST + "手紙");
             }
@@ -685,9 +690,9 @@ namespace Hato
         {
             using (var r = new Rig())
             {
-                File.WriteAllText(r.Dir + @"\settings.json", "{\n \"channels\": [\n  \"学園街\"\n ],\n \"autoconnect\": false,\n \"play\": \"own\",\n \"awake\": true,\n \"watch\": [\"手紙\"],\n \"sound\": true,\n \"notify\": true,\n \"persist\": true,\n"
+                File.WriteAllText(r.Dir + @"\settings.json", "{\n \"channels\": [\n  \"学園街\"\n ],\n \"autoconnect\": false,\n \"play\": \"own\",\n \"limit\": 3900,\n \"awake\": true,\n \"watch\": [\"手紙\"],\n \"sound\": true,\n \"notify\": true,\n \"persist\": true,\n"
                     + " \"draft\": {\"rows\": [{\"who\": 1, \"face\": 11, \"text\": \"や\\nあ\"}], \"mode\": \"rows\", \"ghost\": \"なる\", \"channel\": \"学園街\"}\n}");
-                var o = new Settings(r.Dir).Now; Same(o.Channels[0] + o.AutoConnect + o.Play + o.Watch[0] + Show(o.Draft.Rows), SC + "Falseown手紙1,11,や\nあ");
+                var o = new Settings(r.Dir).Now; Same(o.Limit + "", "3900"); Same(o.Channels[0] + o.AutoConnect + o.Play + o.Watch[0] + Show(o.Draft.Rows), SC + "Falseown手紙1,11,や\nあ");
             }
         }
 

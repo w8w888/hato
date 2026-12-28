@@ -78,7 +78,7 @@ Click **Send…** to see a preview, then **Send** to confirm, or **Keep Editing*
 Good to know:
 
 - Emoji and some accented letters can't be sent, because Bottle uses an older Japanese text format.
-- The longest message Hato will send is 5,000 bytes, or about 2,500 Japanese characters. Most are much shorter.
+- The longest message Bottle normally takes is 1,900 bytes, or about 950 Japanese characters. Most are much shorter. Bottle raises this to 3,900 or 6,900 for people whose messages earn many votes. If it has raised yours, choose the new limit under **Longest message** in Settings.
 - You can't send the same message to the same channel twice within 5 minutes.
 - If Hato says a message "may or may not have been sent", wait to see if it appears before trying again. Hato never resends anything by itself.
 
