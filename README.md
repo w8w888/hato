@@ -61,9 +61,44 @@ To back up your ID or use it on another computer, choose **Export ID…** and **
 
 On a Mac or Linux, there's also an older receive-only version for the Terminal: `python3 src/hato_receiver.py`. It shares the app's ID, and only one of the two can be connected at a time.
 
+## How it works
+
+Hato sits between Bottle and the ghost program on your computer, which never talk to each other directly:
+
+```mermaid
+flowchart LR
+    A["Someone's client"] -- "HTTP, port 80" --> S["SSTP Bottle<br>(on the internet)"]
+    S -- "SLPP, port 9871" --> H["Hato"]
+    subgraph PC["Your computer"]
+        H -- "SSTP, port 9801" --> G["Ghost program"]
+        G --> B["Your ghost speaks"]
+    end
+```
+
+- **Receiving.** Hato opens one connection to Bottle and gives your ID. The connection stays open, and Bottle sends each new message down it. This protocol is called **SLPP**, and it only runs one way.
+- **Sending.** Everything you tell Bottle, such as a message, a vote or which channels to join, goes to a separate web address. Bottle then broadcasts your message to everyone in the channel.
+- **What's in a message.** It's a short script in **SakuraScript**: words, plus tags for poses and pauses. Bottle allows only a small, harmless set of tags. Hato checks them when you send and again when you receive.
+- **Reaching the ghost.** Hato passes the script to the ghost program on your own computer, using **SSTP** (*Sakura Script Transfer Protocol*).
+- **How ghosts listen.** The ghost itself doesn't. The ghost program waits on port 9801, performs what arrives, and answers with a code. If it says it's busy, Hato tries again every 5 seconds for about 5 minutes.
+- **What isn't protected.** Nothing between you and Bottle is encrypted, so use a network you trust.
+
+**[How messages travel](PROTOCOL.md)** explains all of this in detail:
+
+| To learn about | Read |
+|---|---|
+| Bottle's parts, and why there are two connections | [How SSTP Bottle is set up](PROTOCOL.md#how-sstp-bottle-is-set-up) |
+| What the private ID is for | [Your ID](PROTOCOL.md#your-id) |
+| Every command Bottle sends or accepts, with examples | [Receiving](PROTOCOL.md#receiving-the-slpp-connection) and [Sending](PROTOCOL.md#sending-the-command-address) |
+| The allowed tags | [What a message may contain](PROTOCOL.md#what-a-message-may-contain) |
+| SSTP's methods and answer codes, with an example to try on your own ghost | [SSTP: talking to the ghost](PROTOCOL.md#sstp-talking-to-the-ghost) |
+| Port 9801, events, and how SSP, Utatane and ninix-kagari differ | [How ghosts listen](PROTOCOL.md#how-ghosts-listen) |
+| Each step from Bottle to your ghost | [What Hato does in between](PROTOCOL.md#what-hato-does-in-between) |
+| Who can see what | [Privacy and security](PROTOCOL.md#privacy-and-security) |
+| What Bottle asks of other clients | [Writing your own client](PROTOCOL.md#writing-your-own-client) |
+
 ## Bottle's rules
 
-From the [protocol spec](http://bottle.mikage.to/doc/inside/slpp.html) and [introduction](http://bottle.mikage.to/doc/start.html), read December 24 and 26, 2026:
+From the [protocol spec](http://bottle.mikage.to/doc/inside/slpp.html) and [introduction](http://bottle.mikage.to/doc/start.html), last read December 28, 2026:
 
 - **Keep one ID.** It's in a file named `luid` that only your account can read. Treat it like a password: don't share or delete it. If it's damaged, the app stops instead of asking for another.
 - **A person runs it.** `robots.txt` asks automated tools to stay out of `/bottle2.cgi`, which every client needs, and out of the log pages. Don't schedule it, and don't let a script or AI assistant connect, send or vote.
@@ -78,6 +113,7 @@ The app says who it is in every request. It reconnects slowly (1 minute, rising 
 - An identical message to the same channel is refused for 5 minutes.
 - Read-only channels, channels you haven't joined and closed channels are refused.
 - Emoji and other characters outside Windows Shift_JIS can't be sent.
+- Hato's own length limit is 5,000 bytes. Bottle's is 1,900 for most people, and it refuses anything longer.
 
 ## Your data
 
@@ -96,6 +132,7 @@ Messages come from strangers, over a connection Bottle doesn't encrypt, so anyon
 | Path | What it does |
 |---|---|
 | `VERSION`, `MANUAL.md`, `hato.jpg` | The version number, manual and icon, which all the apps use |
+| `PROTOCOL.md` | How Bottle, SSTP and ghosts work |
 | `src/hato_receiver.py` | Mac and Linux: the protocol, and the receive-only Terminal version |
 | `src/hato_core.py` | Mac and Linux: sending, voting, the log, settings and reconnecting |
 | `mac/` | Mac: the window and `build.sh` |
@@ -133,11 +170,6 @@ To publish a release, change `VERSION`, write `notes/<version>.md`, and push a t
 
 - Downloading Bottle's past logs, because `robots.txt` asks automated tools not to. Read them in a browser.
 - Switching to the ghost a message names, and connecting through a proxy.
-
-## Where the spec and the official client differ
-
-- **Connecting:** the spec shows `POST /`; client 2.75 sends `POST / HTTP/1.0`. This uses the second.
-- **Joining channels:** the spec says `Entry: name`; client 2.75 sends `Ch1: name`. This uses the first, and tries the second once if the server doesn't confirm.
 
 ## Picture credit
 
