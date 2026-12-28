@@ -128,7 +128,7 @@ Messages come from strangers, over a connection Bottle doesn't encrypt, so anyon
 
 - Only the tags Bottle allows reach the ghost. Anything else is shown but not performed.
 - Messages are drawn as plain text. Links open only after you confirm the real site.
-- The app doesn't listen on the network. Your ghost program does, normally for this computer only, but **ninix-kagari** lets other computers on your network connect too. [See how to block that](PROTOCOL.md#keeping-port-9801-private).
+- The app doesn't listen on the network. Your ghost program does, normally for this computer only, but **ninix-kagari** lets other computers on your network connect too. Hato warns you if it finds the port open. [See how to block it](PROTOCOL.md#keeping-port-9801-private).
 
 ## Files
 

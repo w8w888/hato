@@ -730,6 +730,16 @@ namespace Hato
             }, yes => { if (yes) Core.ImportId(path, true); }));
         }
 
+        void INews.Exposed()
+        {
+            Later(() => Present(new Question
+            {
+                Title = "Other computers may be able to reach your ghost", Yes = "Show Me How", No = "OK", Other = "Don't Warn Me Again",
+                Text = "Your ghost program accepts connections from your whole network, not just this PC. Someone on the same network, such as public Wi-Fi, could make your ghost say things.\n\nTo stop that, block incoming connections to port 9801 in your firewall. Hato can't tell whether you've already done this.",
+                Otherwise = () => Core.Set(o => o.WarnPort = false)
+            }, yes => { if (yes) App.Browse("https://github.com/w8w888/hato/blob/main/PROTOCOL.md#keeping-port-9801-private"); }));
+        }
+
         // Status
         void DrawState()
         {

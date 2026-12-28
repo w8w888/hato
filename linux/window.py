@@ -7,6 +7,7 @@ from views import CSS, MessageList, TextBox, bubbles, button, detail, label, rea
 
 VIEWS = [("all", "All", "view-list-symbolic"), ("watch", "Flagged", "emblem-important-symbolic"), ("sent", "Sent by You", "mail-send-symbolic")]
 LIMITS = [(1900, "1,900 bytes (normal)"), (3900, "3,900 bytes"), (6900, "6,900 bytes")]
+PORT_HELP = "https://github.com/w8w888/hato/blob/main/PROTOCOL.md#keeping-port-9801-private"
 PLAYS = [("all", "Every message"), ("own", "Only messages written for it"), ("none", "Nothing (just show them here)")]
 
 
@@ -605,6 +606,10 @@ class Window(Adw.ApplicationWindow):
         self.ask("Replace the ID on this computer?", "The file holds a different ID from the one you're using now. Bottle asks each person to keep one ID.\n\nThis disconnects you. Your current ID is kept in Hato's folder, in case you want it back.",
                  "Replace", "Keep Current ID", lambda a: a == "yes" and self.core("import_id", path=path, replace=True), risky=True)
 
+    def warn_about_port(self):
+        self.ask("Other computers may be able to reach your ghost", "Your ghost program accepts connections from your whole network, not just this computer. Someone on the same network, such as public Wi-Fi, could make your ghost say things.\n\nTo stop that, block incoming connections to port 9801 in your firewall. Hato can't tell whether you've already done this.",
+                 "Show Me How", "OK", lambda a: self.browse(PORT_HELP) if a == "yes" else self.core("settings", data={"warnport": False}) if a == "other" else None, other="Don't Warn Me Again")
+
     def ask_to_wipe(self):
         self.settings.close()
         self.ask("Delete the whole log?", "Every message saved on this computer will be deleted, including your own. This can't be undone. Export first if you want a copy.",
@@ -798,6 +803,8 @@ class Window(Adw.ApplicationWindow):
             self.settings.got_id(e["id"])
         elif what == "replace_id":
             self.ask_to_replace(e["path"])
+        elif what == "exposed":
+            self.warn_about_port()
         elif what == "toast":
             self.toast(e["text"])
             if e["bad"]:                        # a vote that wasn't counted can be tried again

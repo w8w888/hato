@@ -11,6 +11,7 @@ import random
 import re
 import sqlite3
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -42,6 +43,7 @@ DEFAULTS = {
     "sound": True,
     "notify": True,         # the window shows a notification for flagged messages
     "persist": True,        # keep the log on disk; if not, new messages are forgotten on quitting
+    "warnport": True,       # say so if other computers can reach the ghost program
     "draft": None,
 }
 
@@ -232,7 +234,7 @@ class Settings:
         for k, v in new.items():
             if k in ("channels", "watch") and isinstance(v, list):
                 self.data[k] = list(dict.fromkeys(str(x).strip() for x in v if str(x).strip()))[:200]
-            elif k in ("autoconnect", "awake", "sound", "notify", "persist") and isinstance(v, bool):
+            elif k in ("autoconnect", "awake", "sound", "notify", "persist", "warnport") and isinstance(v, bool):
                 self.data[k] = v
             elif k == "limit" and v in LIMITS:
                 self.data[k] = int(v)
@@ -426,6 +428,32 @@ def ghost_on_screen(addr):
     return (ask_ghost(addr, "GetName") or "").split(",")[0].strip() or None
 
 
+def open_to_network(port):
+    """Whether other computers may be able to connect to a port here. None if nothing is listening, or it can't be found out.
+    It only reads the system's list. A firewall may still be blocking the port, and that can't be seen from here."""
+    hosts = []
+    if b.MAC:
+        try:
+            told = subprocess.run(["/usr/sbin/lsof", "-nP", "-iTCP:%d" % port, "-sTCP:LISTEN", "-Fn"], capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        hosts = [line[1:].rpartition(":")[0].strip("[]") for line in told.splitlines() if line.startswith("n")]
+        private = [h == "::1" or h.startswith("127.") for h in hosts]
+    else:
+        for name in ("tcp", "tcp6"):
+            try:
+                lines = Path("/proc/net", name).read_text().splitlines()[1:]
+            except OSError:
+                continue
+            for x in (line.split() for line in lines):
+                host, _, at = x[1].partition(":")
+                if x[3] == "0A" and int(at, 16) == port:            # 0A: listening
+                    hosts.append(host)
+        # The kernel writes addresses in hexadecimal, each group of four bytes backwards.
+        private = [h == "0" * 24 + "01000000" or (len(h) == 8 or h.startswith("0" * 16 + "FFFF0000")) and h.endswith("7F") for h in hosts]
+    return not all(private) if hosts else None
+
+
 def _numbers(text):
     """The poses in a surfaces.txt heading: '0,surface5-8,!6' -> {0, 5, 7, 8}."""
     yes, no = set(), set()
@@ -522,6 +550,7 @@ class Stage(b.Speaker):
     def __init__(self, say, settings, addr, **kw):
         super().__init__(say, addr, **kw)
         self.settings = settings
+        self.reached = lambda: None     # called once the ghost program has answered
 
     def deliver(self, item):
         script, channel, ghost, asked = item
@@ -538,6 +567,8 @@ class Stage(b.Speaker):
         else:
             self.down = False           # the user asked for this one, so say why if it fails
         super().deliver(b.sstp_request(self.fitted(script, ghost), channel, ghost))
+        if not self.down:
+            self.reached()
 
     def fitted(self, script, ghost):
         """Leaves out poses this ghost doesn't have: Utatane stops at an error box over one."""
@@ -750,6 +781,8 @@ class App:
         self.log = Log(self.folder, self.settings.data["persist"])
         self.cgi, self.connect_fn, self.ssp = cgi or b.Cgi(agent=AGENT), connect, ssp
         self.stage = stage or Stage(lambda t: self.toast(t.strip("()")), self.settings, ssp)
+        self.stage.reached = self.check_port
+        self.port_checked = False
         self.link = self.thread = self.lock_file = None
         self.jobs = queue.Queue()           # sending and voting, one at a time
         self.now = {"status": "off"}
@@ -780,6 +813,15 @@ class App:
 
     def event(self, text):
         self.emit("entry", item=self.shown(self.log.add("event", text=clean(text))))
+
+    def check_port(self):
+        """Once each time Hato runs, as soon as a ghost program is there to look at."""
+        if self.port_checked or not self.settings.data["warnport"]:
+            return
+        found = open_to_network(self.ssp[1])
+        self.port_checked = found is not None
+        if found:
+            self.emit("exposed")
 
     # ---- what arrives
 
@@ -831,6 +873,7 @@ class App:
         self.emit("settings", data=self.settings.data)
         self.do_search()
         self.emit("ghosts", list=self.log.ghosts())
+        self.jobs.put(self.check_port)
         try:
             has_id = bool(self.store.load())
         except BottleError as e:

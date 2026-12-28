@@ -264,6 +264,11 @@ namespace Hato
                 asked = null; settings.Show(); Press(settings.BringIn);
                 Until("asks before replacing an ID", () => asked != null && asked.Title.Contains("Replace the ID") && asked.Risky && opens == 1);
                 answer(true);
+                asked = null; ((INews)ui).Exposed();
+                Until("warns if other computers can reach the ghost", () => asked != null && asked.Title.Contains("reach your ghost") && asked.Text.Contains("port 9801") && asked.No == "OK");
+                Until("and will again next time, unless told not to", () => ui.Options.WarnPort);
+                asked.Otherwise();
+                Until("the warning can be turned off for good", () => !ui.Options.WarnPort);
                 Until("replaces it, and stays disconnected", () => ui.Notes.Words.Contains("was imported") && side.State.Text == "Not connected" && core.Store.Load().StartsWith("zyx987"));
                 File.Delete(file); settings.Show();
                 Press(settings.Notify);

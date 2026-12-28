@@ -30,6 +30,7 @@ namespace Hato
         void Posted(bool ok, string text, bool unsure);
         void Id(string id);                         // only when asked; "" if there isn't one
         void ReplaceId(string path);                // that file holds a different ID from ours, so ask first
+        void Exposed();                             // other computers may be able to reach the ghost program
         void Toast(string text, bool bad);
     }
 
@@ -313,11 +314,23 @@ namespace Hato
             Log = new Log(folder, Settings.Now.Persist);
             Cgi = cgi ?? new Cgi(Agent);
             Connect = connect ?? (id => Stream.Open(id));
-            Stage = new Stage(Settings, ghostPort, t => Toast(t));
+            Stage = new Stage(Settings, ghostPort, t => Toast(t)) { Reached = CheckPort };
+            this.ghostPort = ghostPort;
             commands = new Worker("commands", Failed);
             jobs = new Worker("jobs", Failed);
         }
         public void Start() { Stage.Start(); commands.Start(); jobs.Start(); }
+
+        readonly int ghostPort;
+        volatile bool portChecked;
+        /// <summary>Once each time Hato runs, as soon as a ghost program is there to look at.</summary>
+        void CheckPort()
+        {
+            if (portChecked || !Settings.Now.WarnPort) return;
+            var found = Stage.OpenToNetwork(ghostPort);
+            portChecked = found != null;
+            if (found == true) News.Exposed();
+        }
 
         /// <summary>Does things one at a time, in order, on its own thread.</summary>
         class Worker
@@ -415,6 +428,7 @@ namespace Hato
                 News.Options(Settings.Now);
                 SearchNow("", "all", "", null, 0);
                 News.Ghosts(Log.Ghosts());
+                jobs.Add(CheckPort);
                 string id;
                 try { id = Store.Load(); } catch (BottleError e) { SetState(new Status { Name = "error", Text = e.Message }); return; }
                 if (id == null) SetState(new Status { Name = "needs_id" });

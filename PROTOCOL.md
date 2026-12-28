@@ -377,7 +377,7 @@ These are separate programs by other people. Hato doesn't include or install the
 
 | | [SSP](http://ssp.shillest.net/) | [Utatane](https://github.com/opera7133/Utatane) | [ninix-kagari](https://github.com/Tatakinov/ninix-kagari) |
 |---|---|---|---|
-| Runs on | Windows | Mac | Linux |
+| Runs on | Windows | Mac | Linux mainly, and also Windows and FreeBSD |
 | What it is | A ghost program for Windows | A ghost program for Mac | A free, open-source program, continuing one from the early 2000s called ninix |
 | Port | 9801, and 9821 | 9801 | 9801 |
 | Who can connect | This computer only, unless you change its settings | This computer only | **Any computer on your network**. See [below](#keeping-port-9801-private). |
@@ -391,7 +391,9 @@ An open port isn't dangerous by itself. What matters is **who can reach it**. A 
 - **SSP and Utatane** open 9801 for this computer only. SSP lets you change that, and it's best not to.
 - **ninix-kagari** opens it for every network, as of its code from December 15, 2026, and has no setting to change that. Someone on the same Wi-Fi could make your ghost say things or ask it questions. A home router normally stops people elsewhere on the internet.
 
-To check, open your ghost program and run one of these:
+**Hato warns you** when it finds the port open to your network. It checks once each time it runs, when it first finds a ghost program. It can only see whether the port is open, not whether a firewall is already blocking it, so you can turn the warning off with **Don't Warn Me Again**.
+
+To check for yourself, open your ghost program and run one of these:
 
 - **Windows** (Command Prompt): `netstat -an | findstr :9801`
 - **Mac:** `lsof -nP -iTCP:9801 -sTCP:LISTEN`
@@ -399,10 +401,12 @@ To check, open your ghost program and run one of these:
 
 `127.0.0.1:9801` is private. `0.0.0.0:9801`, `*:9801` or `[::]:9801` is open to your network.
 
-If it's open, block it with your firewall. Hato can't do this for you, because the port belongs to the ghost program. Your ghost still receives messages, because those come from inside your computer.
+If it's open and you use SSP, first look in SSP's own settings for one that accepts SSTP from other computers, and turn it off. Otherwise, block the port with your firewall. Hato can't do this for you, because the port belongs to the ghost program. Your ghost still receives messages, because those come from inside your computer.
 
 - **Ubuntu, Debian and others with `ufw`:** `sudo ufw deny 9801/tcp`. This only works while `ufw` is on, which `sudo ufw status` tells you. Turning it on also blocks other incoming connections, such as remote logins.
 - **Fedora and others with `firewalld`:** `sudo firewall-cmd --permanent --add-rich-rule='rule port port="9801" protocol="tcp" drop'`, then `sudo firewall-cmd --reload`.
+- **Windows:** in Windows Security, open **Firewall & network protection**, then **Allow an app through firewall**, and untick the ghost program.
+- **Mac:** in System Settings, open **Network**, then **Firewall**. Turn it on, and under **Options**, block incoming connections for the ghost program.
 
 Some differences Hato allows for:
 

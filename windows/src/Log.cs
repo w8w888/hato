@@ -306,6 +306,7 @@ namespace Hato
         public List<string> Watch = new List<string>();     // words that flag a message
         public bool Sound = true, Notify = true;
         public bool Persist = true;                         // keep the log on disk; if not, new messages are forgotten on quitting
+        public bool WarnPort = true;                        // say so if other computers can reach the ghost program
         public Draft Draft;
         public Options Copy() { return (Options)MemberwiseClone(); }
     }
@@ -351,7 +352,7 @@ namespace Hato
             Func<string, bool, bool> flag = (k, was) => { object v; return d.TryGetValue(k, out v) && v is bool ? (bool)v : was; };
             Func<string, List<string>> list = k => { object v; return d.TryGetValue(k, out v) && v is object[] ? Tidy(((object[])v).Select(x => Convert.ToString(x))) : new List<string>(); };
             o.Channels = list("channels"); o.Watch = list("watch");
-            o.AutoConnect = flag("autoconnect", true); o.Awake = flag("awake", true); o.Sound = flag("sound", true); o.Notify = flag("notify", true); o.Persist = flag("persist", true);
+            o.AutoConnect = flag("autoconnect", true); o.Awake = flag("awake", true); o.Sound = flag("sound", true); o.Notify = flag("notify", true); o.Persist = flag("persist", true); o.WarnPort = flag("warnport", true);
             object x1;
             if (d.TryGetValue("play", out x1) && Plays.Contains(x1 as string)) o.Play = (string)x1;
             if (d.TryGetValue("limit", out x1) && x1 is int && Dialogue.Limits.Contains((int)x1)) o.Limit = (int)x1;
@@ -385,7 +386,7 @@ namespace Hato
             }
             return new JavaScriptSerializer { MaxJsonLength = 10000000 }.Serialize(new Dictionary<string, object> {
                 { "channels", o.Channels }, { "autoconnect", o.AutoConnect }, { "limit", o.Limit }, { "play", o.Play }, { "awake", o.Awake }, { "watch", o.Watch },
-                { "sound", o.Sound }, { "notify", o.Notify }, { "persist", o.Persist }, { "draft", draft } });
+                { "sound", o.Sound }, { "notify", o.Notify }, { "persist", o.Persist }, { "warnport", o.WarnPort }, { "draft", draft } });
         }
     }
 }

@@ -451,6 +451,24 @@ namespace Hato
                 r.Ghost.Minimized = false; s.Add(@"\hう\e", "x", "", false); True(r.Ghost.Wait(1)[0].Contains("う"));
             }
         }
+        static void A_port_open_to_the_network()
+        {
+            // Port 135 is Windows' own, and always open to the network. Opening one here would bring up the firewall's question.
+            True(Stage.OpenToNetwork(135) == true); True(Stage.OpenToNetwork(1) == null);
+            using (var r = new Rig().Online())
+            {
+                True(Stage.OpenToNetwork(r.Ghost.Port) == false);
+                r.Msg("m1", "やあ"); r.Core.Stage.Join(); r.Core.Settle(); True(!r.Win.All.Any(e => e.What == "exposed"), "private, so no warning");
+            }
+            foreach (var warn in new[] { true, false })
+                using (var r = new Rig())
+                {
+                    new Settings(r.Dir).Change(o => { o.WarnPort = warn; o.AutoConnect = false; });
+                    r.Core = new Core(r.Dir, r.Win, r.Bottle.Cgi, r.Bottle.Connect, 135); r.Core.Start();
+                    r.Core.Hello(); r.Core.Hello(); r.Win.Wait("ghosts"); r.Core.Settle(); Thread.Sleep(300);
+                    Same(r.Win.All.Count(e => e.What == "exposed") + "", warn ? "1" : "0");
+                }
+        }
         static void Watch_words()
         {
             using (var r = new Rig().Online(o => o.Watch = new List<string> { "ぼとる", "Bottle" }))

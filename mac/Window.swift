@@ -716,6 +716,12 @@ final class Interface: NSObject, NSToolbarDelegate {
         ask("Replace the ID on this Mac?", "The file holds a different ID from the one you're using now. Bottle asks each person to keep one ID.\n\nThis disconnects you. Your current ID is kept in Hato's folder, in case you want it back.",
             yes: "Replace", no: "Keep Current ID", risky: true) { [weak self] in self?.core("import_id", ["path": path, "replace": true]) }
     }
+    private func warnAboutPort() {
+        ask("Other computers may be able to reach your ghost", "Your ghost program accepts connections from your whole network, not just this Mac. Someone on the same network, such as public Wi-Fi, could make your ghost say things.\n\nTo stop that, block incoming connections to port 9801 in your firewall. Hato can't tell whether you've already done this.",
+            yes: "Show Me How", no: "OK", other: "Don't Warn Me Again", otherwise: { [weak self] in self?.core("settings", ["data": ["warnport": false]]) }) {
+            NSWorkspace.shared.open(URL(string: "https://github.com/w8w888/hato/blob/main/PROTOCOL.md#keeping-port-9801-private")!)
+        }
+    }
     private func askToWipe() {
         settings.close()
         ask("Delete the whole log?", "Every message saved on this Mac will be deleted, including your own. This can't be undone. Export first if you want a copy.",
@@ -794,6 +800,7 @@ final class Interface: NSObject, NSToolbarDelegate {
             if !m.ghost.isEmpty { compose.ghost(m.ghost) }
         case "change": if let m = item, list.items[m.id] != nil { list.put(m); list.show(changed: m.id) }
         case "replace_id": askToReplace(e["path"] as? String ?? "")
+        case "exposed": warnAboutPort()
         case "id": settings.got(id: e["id"] as? String ?? "")
         case "ghosts": compose.ghosts(e["list"] as? [String] ?? [])
         case "checked": compose.got(e)

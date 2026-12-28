@@ -173,6 +173,8 @@ Anyone can write on Bottle, so Hato treats every message as untrusted. It only p
 
 **Bottle's connection isn't encrypted.** Someone on the same network, such as public Wi-Fi, could read messages, copy your ID or fake messages. Hato can't change that, so use a network you trust.
 
+**Your ghost program should only accept connections from your own computer.** If Hato finds that others on your network may be able to reach it, it warns you. Click **Show Me How** for steps to block them. Hato can't see your firewall, so if you've already blocked the port, click **Don't Warn Me Again**.
+
 ## Being a good guest
 
 - Don't send anything offensive. Real people read every message.

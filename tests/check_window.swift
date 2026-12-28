@@ -176,6 +176,12 @@ import AppKit
         await until("Settings shows the new one") { own.id.stringValue.hasPrefix("zyx987") }
         own.windowWillClose(Notification(name: NSWindow.willCloseNotification))
         try? FileManager.default.removeItem(at: file)
+        ui.receive(["event": "exposed"])
+        await until("warns if other computers can reach the ghost") { asked!.messageText.contains("reach your ghost") && asked!.informativeText.contains("port 9801") }
+        answer(false)
+        await until("and will again next time, unless told not to") { ui.options["warnport"] as? Bool == true }
+        answered(.other)
+        await until("the warning can be turned off for good") { ui.options["warnport"] as? Bool == false }
         press(ui.settings.ticks["notify"]!)
         await until("notifications can be turned off") { ui.options["notify"] as? Bool == false && !c.notify }
         ui.window.setContentSize(NSSize(width: 800, height: 560))

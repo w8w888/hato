@@ -194,6 +194,7 @@ namespace Hato
         public void Posted(bool ok, string text, bool unsure) { Add(new Event { What = "posted", Ok = ok, Text = text, Unsure = unsure }); }
         public void Toast(string text, bool bad) { Add(new Event { What = "toast", Text = text, Bad = bad }); }
         public void Id(string id) { Add(new Event { What = "id", Text = id }); }
+        public void Exposed() { Add(new Event { What = "exposed" }); }
         public void ReplaceId(string path) { Add(new Event { What = "replace id", Text = path }); }
         public int Count { get { lock (All) return All.Count; } }
         public Event Wait(string what, Func<Event, bool> test = null, int since = 0)

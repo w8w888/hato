@@ -137,6 +137,7 @@ namespace Hato
         int unfinished;
         bool down;
         public int Wait = 5000, Tries = 60;
+        public Action Reached = () => { };                  // called once the ghost program has answered
 
         public Stage(Settings s, int port, Action<string> say) { settings = s; this.port = port; this.say = say; }
         public void Start() { new Thread(Run) { IsBackground = true, Name = "stage" }.Start(); }
@@ -190,6 +191,19 @@ namespace Hato
                 }
             }
             Deliver(Request(Fitted(i.Script, i.Ghost), i.Channel, i.Ghost));
+            if (!down) Reached();
+        }
+
+        /// <summary>Whether other computers may be able to connect to a port here. Null if nothing is listening, or it can't be found out.
+        /// It only reads Windows' list. A firewall may still be blocking the port, and that can't be seen from here.</summary>
+        public static bool? OpenToNetwork(int port)
+        {
+            try
+            {
+                var here = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Where(x => x.Port == port).ToList();
+                return here.Count > 0 ? here.Any(x => !System.Net.IPAddress.IsLoopback(x.Address)) : (bool?)null;
+            }
+            catch (System.Net.NetworkInformation.NetworkInformationException) { return null; }
         }
 
         /// <summary>Leaves out poses this ghost doesn't have, so it isn't sent blank or to an error box.</summary>

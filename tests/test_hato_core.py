@@ -748,6 +748,43 @@ class Saved(Base):
         d = c.Settings(self.dir).data
         self.assertEqual((d["watch"], d["persist"], d["notify"]), ([], True, True))
 
+    def test_port_open_to_the_network(self):
+        def listen(host, kind=socket.AF_INET):
+            s = socket.socket(kind)
+            self.addCleanup(s.close)
+            s.bind((host, 0)); s.listen()
+            return s.getsockname()[1]
+        self.assertIs(c.open_to_network(listen("127.0.0.1")), False)
+        self.assertIs(c.open_to_network(listen("0.0.0.0")), True)
+        self.assertIsNone(c.open_to_network(1))
+        if socket.has_ipv6:
+            self.assertIs(c.open_to_network(listen("::1", socket.AF_INET6)), False)
+            self.assertIs(c.open_to_network(listen("::", socket.AF_INET6)), True)
+            self.assertIs(c.open_to_network(listen("::ffff:127.0.0.1", socket.AF_INET6)), False)
+        a = self.app()
+        warned = lambda: sum(e["event"] == "exposed" for e in self.win.events)
+        a.check_port()
+        self.assertEqual((warned(), a.port_checked), (0, True))         # the pretend ghost is private
+        a.ssp, a.port_checked = ("127.0.0.1", 1), False
+        a.check_port()
+        self.assertEqual((warned(), a.port_checked), (0, False))        # nothing there yet, so look again later
+        a.ssp = ("127.0.0.1", listen("0.0.0.0"))
+        a.check_port(); a.check_port()
+        self.assertEqual(warned(), 1)
+        a.port_checked = False
+        a.command({"do": "settings", "data": {"warnport": False}})
+        a.check_port()
+        self.assertEqual(warned(), 1)
+        self.assertIs(c.Settings(self.dir).data["warnport"], False)
+
+    def test_port_as_a_mac_lists_it(self):
+        for told, found in (("p1\nf5\nn127.0.0.1:9801\n", False), ("p1\nf5\nn127.0.0.1:9801\nf6\nn[::1]:9801\n", False), ("p1\nf5\nn*:9801\n", True),
+                            ("p1\nf5\nn127.0.0.1:9801\nf6\nn192.168.0.5:9801\n", True), ("", None)):
+            with mock.patch.object(b, "MAC", True), mock.patch.object(c.subprocess, "run", return_value=mock.Mock(stdout=told)):
+                self.assertIs(c.open_to_network(9801), found, told)
+        with mock.patch.object(b, "MAC", True), mock.patch.object(c.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIsNone(c.open_to_network(9801))
+
     def test_length_limit(self):
         """Bottle's normal limit holds until it's raised in Settings, for checking and for sending."""
         a, long = self.app(), "あ" * 1200
